@@ -25,7 +25,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 .lost{font-style:normal;animation:lost 1.4s .5s forwards}@keyframes lost{to{filter:blur(6px);opacity:.55}}
 #ask{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:0 12px}
 #ask button{font:20px/1.2 Neucha,cursive;padding:0 18px;background:var(--ink);border-color:var(--wall)}#ask span{font:17px Neucha,cursive;opacity:.7}
-#days button[hidden]{display:none}#days button:disabled{border-style:dashed;opacity:.35;text-decoration:line-through}
+#days button[hidden]{display:none}#days button:disabled{border-style:dashed;opacity:.35;text-decoration:line-through}#days button.lock:disabled{border-style:solid;opacity:.28;text-decoration:none}
 #menu{position:absolute;inset:0;background:var(--ink);display:grid;place-content:center;justify-items:center;gap:18px;padding:20px;text-align:center}
 #menu #wipe{background:none;border-color:transparent;font-size:16px;min-height:44px;opacity:.7}#menu #wipe.sure{border-color:var(--red);opacity:1}#menu #wipe[hidden]{display:none}#ask0{position:absolute;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(24px,14vh) 20px 0;gap:18px;text-align:center}#ask0[hidden]{display:none}
 #ask0 label{font:28px/1.25 Neucha,cursive;max-width:22ch}#ask0 div{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#ask0 input{font:28px/1.2 Neucha,cursive;width:min(280px,80vw);min-height:48px;box-sizing:border-box;text-align:center;color:var(--wall);background:none;border:0;border-bottom:3px solid var(--red);border-radius:0;outline:none;-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -638,17 +638,18 @@ function faded(){const c=[...nameRec.n],k=nameRec.from<26?Math.max(0,Math.min(1,
  const order=c.map((_,i)=>i).slice(1).filter(i=>c[i]!==' ').sort((a,b)=>(a*7+3)%11-(b*7+3)%11||a-b).slice(0,gone);return c.map((q,i)=>order.includes(i)?'·':q).join('')}
 function start(){if(nameRec){if(day>nameRec.max){nameRec.max=day;saveName()}return begin()}$('ask0').hidden=false;$('nmErr').textContent='';$('nm').focus()}
 $('ask0').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim().replace(/\s+/g,' ');if(!/^[\p{L}\p{M}][\p{L}\p{M}' ’ʻ-]*$/u.test(n)){$('nmErr').textContent=n?'Только буквы.':'Такое имя есть у каждого.';return}
- nameRec={n,from:day,max:day};saveName();$('nm').blur();$('ask0').hidden=true;scrollTo(0,0);start();say(n+'. Не забудь.',5)};
+ nameRec={n,from:reach(),max:reach()};saveName();$('nm').blur();$('ask0').hidden=true;scrollTo(0,0);start();say(n+'. Не забудь.',5)};
 $('nm').oninput=()=>{$('nmErr').textContent=''};
 $('go').onclick=start;$('home').onclick=()=>{mode='menu';$('ask').hidden=true;say('');ui()};
-function menu(){calm();$('wipe').hidden=!nameRec;if(nameRec){if(day>nameRec.max){nameRec.max=day;saveName()}$('mem').textContent='Ты обещал помнить: '+faded()}$('mem').hidden=!nameRec||!nameRec.max;$('go').textContent=day||mode==='menu'&&p?(day>=H0?'Продолжить: её день ':'Продолжить: день ')+dn(day):'Начать';if(day>=H0&&mode!=='menu')side=true;$('side').hidden=!(nameRec&&nameRec.max>=27);$('side').textContent=side?'Его дни':'Её дни';for(const b of $('days').children){b.classList.toggle('cur',+b.dataset.d===day);b.hidden='her' in b.dataset?!side:side}}
+let far=day;function reach(){return far=Math.max(far,day,nameRec?nameRec.max:0)}
+function menu(){calm();reach();$('wipe').hidden=!nameRec;if(nameRec){if(day>nameRec.max){nameRec.max=day;saveName()}$('mem').textContent='Ты обещал помнить: '+faded()}$('mem').hidden=!nameRec||!nameRec.max;$('go').textContent=day||mode==='menu'&&p?(day>=H0?'Продолжить: её день ':'Продолжить: день ')+dn(day):'Начать';if(day>=H0&&mode!=='menu')side=true;$('side').hidden=!(nameRec&&nameRec.max>=H0);$('side').textContent=side?'Его дни':'Её дни';for(const b of $('days').children){b.classList.toggle('cur',+b.dataset.d===day);b.hidden='her' in b.dataset?!side:side;if('d' in b.dataset){const d=+b.dataset.d,l=d>far;b.disabled=l;b.classList.toggle('lock',l);b.setAttribute('aria-label',(d>=H0?'Её день ':'День ')+dn(d)+(l?' ещё закрыт':''))}}}
 let wipeT=0;function calm(){clearTimeout(wipeT);$('wipe').className='';$('wipe').textContent='Сбросить прогресс'}
 $('wipe').onclick=()=>{if(!$('wipe').className){$('wipe').className='sure';$('wipe').textContent='Стереть всё? Нажми ещё раз';wipeT=setTimeout(calm,5000);return}
  try{for(const k of Object.keys(localStorage))if(k.startsWith('pts-'))localStorage.removeItem(k)}catch{}
- for(const k in CHO)delete CHO[k];CUTS={};nameRec=null;keyV=0;day=0;p=undefined;side=false;hushed=false;s2={};mode='menu';$('nm').value='';$('txt').textContent='Поезд в 18:40. Нужно только выйти из комнаты.';calm();menu()};
+ for(const k in CHO)delete CHO[k];CUTS={};nameRec=null;keyV=0;day=far=0;p=undefined;side=false;hushed=false;s2={};mode='menu';$('nm').value='';$('txt').textContent='Поезд в 18:40. Нужно только выйти из комнаты.';calm();menu()};
 const DAYB=DAYS.slice(0,H0).map((_,i)=>`<button data-d="${i}" aria-label="День ${dn(i)}">${dn(i)}</button>`);{const q=[28,29].map(i=>`<button disabled aria-label="День ${i} потерян">${i}</button>`);DAYB.splice(27,0,...q);$('days').innerHTML=DAYB.join('')+HD.map((n,i)=>`<button data-d="${H0+i}" data-her aria-label="Её день ${n}">${n}</button>`).join('')}
 let side=day>=H0;$('side').onclick=()=>{side=!side;menu()};
-$('days').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.d;store.set(day);start()}};
+$('days').onclick=e=>{const b=e.target.closest('button');if(b&&+b.dataset.d<=reach()){day=+b.dataset.d;store.set(day);start()}};
 $('again').onclick=()=>{fresh();$('again').blur()};$('hint').onclick=()=>{const i=idle;say((s2.w?HINTW[s2.w.ph]:DAYS[day].hint)[hintN],7);hintN=Math.min(2,hintN+1);idle=i;$('hint').blur()};
 $('snd').onclick=()=>{if(snd&&musicOn)musicOn=false;else if(snd)snd=false;else snd=musicOn=true;hushed=!snd&&mode==='play'&&!!DAYS[day].sleep;if(hushed)mark('hush');sndUI();music();$('snd').blur()};
 menu();
