@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>По ту сторону</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="По ту сторону">
+<meta name="description" content="Сюжетная головоломка: одна комната, и каждый день в ней новое правило.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Neucha&family=Oswald:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#111214;--wall:#eceeed;--red:#d6243a}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--wall);font:17px/1.4 Oswald,"Arial Narrow",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{position:absolute;display:block}
+button{font:inherit;color:inherit;background:none;border:2px solid currentColor;border-radius:12px;min-height:48px;min-width:48px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.pad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));width:72px;height:62px;border-color:#ffffff66;background:#111214aa;display:grid;place-items:center}
+.pad svg{width:28px;pointer-events:none}.pad.on{background:var(--red);border-color:var(--red)}
+#l{left:calc(14px + env(safe-area-inset-left))}#r{left:calc(98px + env(safe-area-inset-left))}#j{right:calc(14px + env(safe-area-inset-right));width:96px}
+#top{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}
+#top button{background:var(--ink);border-color:#ffffff55;font-size:15px;padding:0 12px;min-height:44px}
+#say{position:absolute;left:50%;transform:translateX(-50%);max-width:min(520px,92vw);width:max-content;background:var(--ink);border:1px solid #ffffff40;padding:10px 18px;border-radius:10px;text-align:center;font:21px/1.3 Neucha,cursive;pointer-events:none}
+#say.him,#say.her{transform:none;max-width:min(330px,66vw);text-align:left;padding:9px 15px;border-radius:16px;font-size:20px;border:2px solid #111214}
+#say.her{background:#fff;color:#111214}#say.him::after,#say.her::after{content:"";position:absolute;left:var(--tail);bottom:-9px;width:14px;height:14px;transform:rotate(45deg);background:inherit;border:solid #111214;border-width:0 2px 2px 0}
+.lost{font-style:normal;animation:lost 1.4s .5s forwards}@keyframes lost{to{filter:blur(6px);opacity:.55}}
+#ask{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:0 12px}
+#ask button{font:20px/1.2 Neucha,cursive;padding:0 18px;background:var(--ink);border-color:var(--wall)}#ask span{font:17px Neucha,cursive;opacity:.7}
+#days button[hidden]{display:none}#days button:disabled{border-style:dashed;opacity:.35;text-decoration:line-through}
+#menu{position:absolute;inset:0;background:var(--ink);display:grid;place-content:center;justify-items:center;gap:18px;padding:20px;text-align:center}
+#menu #wipe{background:none;border-color:transparent;font-size:16px;min-height:44px;opacity:.7}#menu #wipe.sure{border-color:var(--red);opacity:1}#menu #wipe[hidden]{display:none}#ask0{position:absolute;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(24px,14vh) 20px 0;gap:18px;text-align:center}#ask0[hidden]{display:none}
+#ask0 label{font:28px/1.25 Neucha,cursive;max-width:22ch}#ask0 div{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#ask0 input{font:28px/1.2 Neucha,cursive;width:min(280px,80vw);min-height:48px;box-sizing:border-box;text-align:center;color:var(--wall);background:none;border:0;border-bottom:3px solid var(--red);border-radius:0;outline:none;-webkit-user-select:text;user-select:text;touch-action:auto}
+#ask0 button{padding:0 26px;background:var(--red);border-color:var(--red);color:#fff;font-size:19px}#ask0 p{margin:0;min-height:1.4em;font:19px Neucha,cursive}#mem{letter-spacing:.06em;opacity:.75}
+#menu h1{font-size:clamp(38px,8vw,60px);line-height:1.05;margin:0;font-weight:500}
+#menu p{margin:0;max-width:34ch;font:21px/1.35 Neucha,cursive}
+#menu button{padding:0 30px;background:var(--red);border-color:var(--red);color:#fff;font-size:19px}
+#days{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(560px,94vw)}#menu #days button{width:44px;min-width:44px;min-height:40px;font-size:17px;padding:0;background:none;border-color:#ffffff66}#menu #days button.cur{border-color:var(--red)}
+#menu{gap:clamp(8px,2.6vh,18px)}#goRow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#menu button.alt{background:none;border-color:#ffffff66}
+.turn{display:none}@media(orientation:portrait) and (max-width:600px){.turn{display:block;opacity:.75}}
+[hidden]{display:none!important}
+#menu{place-content:safe center;overflow-y:auto;touch-action:pan-y}
+@media(orientation:portrait) and (max-height:640px){#menu{gap:7px;padding:8px 14px}#menu h1{font-size:30px}#menu p{font-size:17px;max-width:70ch}#menu #go,#menu #side{min-height:44px;font-size:16px;padding:0 16px}#menu #days button{min-height:38px}}
+@media(max-height:460px){#menu{gap:7px;padding:8px 16px}#menu h1{font-size:30px}#menu p{font-size:17px;max-width:70ch}.turn{display:none}#menu #go,#menu #side{min-height:42px;font-size:17px}#days{gap:5px}#menu #days button{min-height:36px;font-size:16px}#menu #wipe{position:absolute;top:max(6px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:0 12px;font-size:15px}}
+</style></head><body>
+<div id="app"><canvas id="c" aria-label="Комната с дверью"></canvas>
+<div id="top" hidden><button id="home">Дни</button><button id="hint">Подсказка</button><button id="again">Заново</button><button id="snd">Звук</button></div>
+<div id="say" role="status" hidden></div>
+<div id="ask" hidden></div>
+<button class="pad" id="l" aria-label="Влево" hidden><svg viewBox="0 0 24 24"><path d="M17 3 6 12l11 9z" fill="currentColor"/></svg></button>
+<button class="pad" id="r" aria-label="Вправо" hidden><svg viewBox="0 0 24 24"><path d="m7 3 11 9L7 21z" fill="currentColor"/></svg></button>
+<button class="pad" id="j" aria-label="Прыжок" hidden><svg viewBox="0 0 24 24"><path d="m3 17 9-11 9 11z" fill="currentColor"/></svg></button>
+<div id="menu"><h1>По ту сторону</h1><p id="txt">Поезд в 18:40. Нужно только выйти из комнаты.</p><p id="mem" hidden></p><p class="turn">Лучше повернуть телефон боком.</p><div id="goRow"><button id="go">Начать</button><button id="side" class="alt" hidden>Её дни</button></div><div id="days" role="group" aria-label="Выбор дня"></div><button id="wipe" hidden>Сбросить прогресс</button></div>
+<form id="ask0" hidden autocomplete="off"><label for="nm">Введи имя, которое никогда не забудешь</label><div><input id="nm" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button>Запомнить</button></div><p id="nmErr" role="status"></p></form>
+</div>
+<script>{
+const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d');
+const W=800,H=400,F=300,INK='#111214',WALL='#eceeed',RED='#d6243a';
+const PLAT={x:300,y:235,w:100},SP=[[480,80]];
+const DAYS=[
+ {note:'Кнопка наверху. В.',btn:[350,235],plat:1,sp:SP,hint:['Прочитай записку.','Кнопка стоит на полке.','Запрыгни на полку, а с неё перепрыгни шипы.'],
+  talk:["о|Кого ждёте?", "т|Веру. Поезд в 18:40.", "о|Можно, я подожду с вами?", {"q": "d1", "a": [["Садитесь", ["т|Садитесь. Вдвоём теплее.", "о|Теплее."]], ["Место занято", ["т|Занято. Я держу его для Веры.", "о|Тогда я на краешке."]]], "s": ["-|Она садится на самый край."]}]},
+ {note:'Не трогай. В.',btn:[457,300],plat:1,sp:SP,open:1,hint:['Дверь уже открыта.','Кнопку нельзя задевать. Откуда прыжок длиннее?','Прыгай с края полки: перелетишь и кнопку, и шипы.'],
+  talk:["о|Вы сегодня торопитесь.", "т|Я обещал не опаздывать.", "о|А если опоздает поезд?", "т|Тогда я просто приду раньше него.", "-|Она что-то пишет в блокнот.", {"q": "d2", "a": [["Что вы пишете?", ["о|Список покупок.", "т|Длинный у вас список.", "о|Триста с чем-то страниц."]], ["Вы из полиции?", ["о|Хуже. Я ваша соседка."]]], "s": ["о|Не спросили, что я пишу. Обычно вы спрашиваете.", "т|Обычно?"]}]},
+ {note:'Слушай стену. В.',sp:[[210,200],[490,190]],open:1,lamp:1,hint:['Стук и лампа повторяются.','Пока горит свет, шипов нет.','Два коротких стука, потом длинный свет. Беги по длинному, между шипами пережди.'],
+  talk:["о|Какая она, ваша Вера?", "т|Смелая. Только темноты боится.", "о|…Я тоже раньше боялась.", "т|А потом?", "о|А потом мне объяснили, что темнота это просто выключенный свет.", "т|Умный человек объяснил.", "о|Самый умный."]},
+ {note:'Меня не будет. Приходи позже. В.',btn:[350,235],plat:1,sp:SP,wait:1,hint:['Кнопка сегодня ни при чём.','Записка говорит буквально.','Ничего не трогай десять секунд. Или правда уйди из игры и вернись.'],
+  talk:["т|Вы запыхались.", "о|Бежала. Боялась, что вы уйдёте без меня.", "т|Мы разве знакомы?", "о|Немного.", {"q": "d4", "a": [["Угостить конфетой", ["т|Держите. Только Вере не говорите, это её.", "-|Она долго держит конфету и не разворачивает."]], ["Подвинуться", ["т|Садитесь ближе, тут сквозняк.", "о|Спасибо. Вы всегда так."]]], "s": ["-|Вы молчите. Ей, кажется, и этого достаточно."]}]},
+ {note:'Кнопки сегодня нет. В.',btn:[350,235],plat:1,sp:SP,dark:1,hint:['Записка врёт.','Ты уже видел эту комнату при свете.','Всё стоит там же, где в первый день.'],
+  talk:["о|Поезд опять задержали.", "т|Ничего. Я подожду.", "о|Вам не надоедает?", "т|Ждать? Нет. Надоедает, когда некого.", "т|Знаете, что говорит грустный поезд?", "о|Что?", "т|Ту-ту… и всё.", "-|Она смеётся так, будто слышит это впервые.|laugh"]},
+ {note:'Сорок раз за ночь. В.',bell:350,sp:SP,chair:180,hint:['Сорок раз это слишком много.','После звонка посмотри под дверь. И не торопись.','Со стула позвони один раз и стой на месте, пока не придут.'],
+  talk:["о|Вы сегодня не звонили.", "т|Кому?", "о|Никому. Просто тихо было.", {"q": "d6", "a": [["Вы кого-то ждёте?", ["о|Да. Он часто бывает рядом. Но пока не пришёл."]], ["Вы грустная", ["о|Я просто не выспалась.", "т|Тогда посидим тихо. Я умею."]]], "s": ["о|Спасибо, что не спрашиваете."]}]},
+ {note:'Вечер сам не придёт. В.',clock:1,dusk:1,sp:SP,chair:180,hint:['Чем вечер отличается от дня?','Который час? И что делают, когда темнеет?','Со стула трижды толкни часы, до 18:40. Потом так же включи лампу.'],
+  talk:["т|Который час?", "о|Восемнадцать сорок.", "т|У вас всегда восемнадцать сорок.", "о|Хорошие часы. Стоят.", "т|Стоящие часы дважды в сутки правы.", "о|Мне хватает одного раза."]},
+ {note:'Вчера ты был в ней. В.',hat:723,plat:1,sp:SP,open:1,hint:['Посмотри на себя.','Когда дверь хлопает, что-то вздрагивает.','Шляпа лежит на дверной раме. Подойди и подпрыгни.'],
+  talk:["о|Красивая шляпа.", "т|Подарок. Не помню [чей].", "о|Наверное, того, кто боялся, что вы замёрзнете.", "-|Она поправляет тебе воротник.", "т|У вас руки ледяные. Возьмите шляпу.", "-|Она смеётся и надевает её тебе обратно.|laugh"]},
+ {note:'Веры больше нет.',sp:[],open:1,grief:1,hint:['Сегодня загадки нет.','Сегодня загадки нет.','Просто иди.'],talk:[]},
+ {note:'Вера приедет завтра. В.',btn:[350,235],plat:1,sp:SP,chair:610,seat:1,hint:['За дверью снова эта комната.','Завтра не наступит, пока ты ходишь.','Остановись у стула и отдохни.'],
+  talk:["т|Вы плакали?", "о|Нет. Снег в глаза попал.", "т|Мы же под крышей.", "о|…Сильный снег.", "т|Вера завтра приедет. Всё будет хорошо."]},
+ {note:'Ты всегда поддавался. В.',tri:[330,395,510],sp:[],hint:['Это игра. Но кто в ней должен выиграть?','Стена загадывает число. Когда угадываешь, засовов опять четыре.','Четыре раза подряд нажми не то число, которое простучали.'],
+  talk:["-|Она отстукивает по скамейке: тук-тук… тук.|knock", "т|Знакомая песня.", "о|Чья?", "т|[Не помню]. А конец у неё есть?", "о|Есть. Но его должен сыграть второй."]},
+ {note:'Он только пугает. В.',mirror:1,btn:[350,235],plat:1,sp:[[200,70],[420,85],[570,60]],hint:['Ткань шевелится, когда проходишь мимо. До неё не допрыгнуть, но у тебя есть рука.','Стяни ткань пальцем. Верь тому, что за ней, а не комнате.','В зеркале всё наоборот и чуть запаздывает. Там видны шипы, полка и кнопка.'],
+  talk:["т|У меня в комнате живёт какой-то старик.", "о|Он вас обижает?", "т|Нет. Он грустный.", {"q": "d12", "a": [["Он похож на моего отца", ["о|И на моего."]], ["Позовём его к нам?", ["о|Он иногда приходит. Ненадолго."]]], "s": ["о|Если увидите его снова, улыбнитесь ему."]}]},
+ {note:'Третья ночь. В.',sleep:1,sp:SP,chair:180,hint:['За стеной кто-то не может уснуть.','Что мешает спать? Шум слышишь ты, а не только герой.','Погаси лампу со стула и переключи кнопку «Звук» на «Тихо».'],
+  talk:["-|Она спит у тебя на плече.", "т|Тише. Человек спит.", "-|…|wait"]},
+ {note:'Ты спрятал его вчера. В.',lock:1,btn:[350,235],plat:1,sp:SP,hint:['На крючке у двери чего-то не хватает.','Записка говорит буквально. Вчера ещё можно открыть.','Открой «Дни», вернись в день 13 и сдёрни записку. Потом возвращайся сюда с ключом.'],
+  talk:["о|Что у вас в кармане?", "т|Билет.", "-|Половина слова стёрта.|ticket", "о|Он на одного.", "т|Конечно. Она же едет одна.", "о|…Да. Помню."]},
+ {notes:[['Кнопка наверху. В.',48,168],['Не трогай. В.',48,214],['Приходи позже. В.',235,168],['Кнопки сегодня нет. В.',420,192]],final:1,btn:[350,235],plat:1,sp:SP,hint:['Все четыре записки ты уже читал. Одна здесь лишняя.','Три говорят правду сразу. Четвёртую не нужно слушать, её нужно убрать.','Сдёрни «Кнопки сегодня нет». Кнопку не трогай и стой, пока часы не дойдут до 18:40.'],
+  talk:["-|Её нет. На скамейке лежит блокнот.", "-|Последняя запись.|note1", "-|Дальше другой почерк. Страница еле держится.|note2"]},
+ {note:'Доброе утро. В.',board:380,red:['Под ноги',420,212],lie:'Ломай дверь',sp:[[480,200]],hint:['На двери три замка. Может, дело не в двери?','Прислушайся к полу.','Одна доска скрипит, она левее шипов. Прыгни на неё трижды.'],
+  talk:["о|Вы сегодня молчите.", "т|Мне сказали не верить вам.", "о|Кто сказал?", {"q": "d16", "a": [["Друг", ["т|Друг.", "о|Хорошо, что у вас есть друг.", "-|Голос у неё дрожит."]], ["Никто", ["т|Никто.", "о|Врать вы никогда не умели.", "т|Откуда вам знать?"]]], "s": ["о|Значит, друг."]}]},
+ {note:'Звони, если что. В.',guest:350,own:1,alone:1,red:['За дверь',530,212],lie:'Не звони',sp:[],hint:['Дверь открывает только она.','Когда она войдёт, тебя не должно быть видно.','Позвони, встань к самой правой стене и жди. Когда она уйдёт вглубь комнаты, выходи.'],
+  talk:["-|Из комнаты слышно: «Вы где?»", "-|Потом ещё раз. Громче.", {"q": "d17", "a": [["Отозваться", ["т|Я здесь!", "-|Она выбегает, видит тебя и садится прямо на пол."]], ["Затаиться", ["-|Хлопает дверь. Она бежит вниз по лестнице. Без пальто."]]], "s": ["-|Хлопает дверь. Она бежит вниз по лестнице. Без пальто."]}]},
+ {note:'Ты уже выходил. В.',rev:1,own:1,btn:[350,235],plat:1,sp:SP,red:['Начни с конца',545,212],lie:'Беги в дверь',hint:['Сегодня всё уже случилось.','Чтобы утро вернулось, верни комнату такой, какой она была.','Отожми кнопку на полке, дверь закроется. Потом встань там, где всегда просыпаешься.'],
+  talk:["т|Я сегодня уже выходил?", "о|Да.", "т|И как?", "о|Вы вернулись.", "т|А если бы нет?", "о|Я бы нашла.", "т|Вы так уверены.", "о|Я уже находила."]},
+ {note:'Я всё записываю. В.',duo:674,btn:[350,235],plat:1,sp:SP,red:['Он поможет',520,212],lie:'Он враг',hint:['Ты уже видел, как он двигается.','Над дверью две лампочки. Одному не успеть.','Дождись, пока тень встанет на кнопку, и в ту же секунду ударь головой правый звонок.'],
+  talk:["т|За мной кто-то ходит.", "о|Это чтобы вы не упали.", "т|Он ходит точно как я.", "о|Значит, упадёте вместе. Так веселее.|laugh", "т|Шутить тут должен я."]},
+ {note:'Здесь больше ничего нет. В.',more:1,own:1,red:['ТАМ ЕЩЁ ОДНА ДВЕРЬ',690,196],lie:'Сдайся',sp:SP,hint:['Надпись не помещается в комнате.','А кто сказал, что комната здесь кончается?','Потяни комнату пальцем влево, как страницу. За стеной вторая дверь.'],
+  talk:["о|Вы нашли старую дверь.", "т|Что там было?", "о|Раньше детская.", "т|А ребёнок где?", "о|Вырос.", "т|Жаль.", "о|Ему тоже."]},
+ {note:'Ужин на столе. В.',dinner:600,red:['Не ешь',430,212],lie:'Она не спит',sp:SP,hint:['Можно поверить ей. Можно не поверить.','Остановишься у стола, поешь. Остановишься в другом месте, она устанет ждать.','Поешь, и она откроет сама. Или перейди шипы, замри в стороне от стола, а когда уснёт, тихо пройди мимо неё.'],
+  talk:["о|Спасибо.", "т|За что?", "о|За доверие.", "т|Суп был хороший.", "о|Это была каша.|laugh", "т|Тем более."]},
+ {note:'Это вы. В.',photo:1,sp:SP,red:['Обе цифры там',345,88,22],lie:0,hint:['Фотографию кто-то порвал.','Собери её пальцем и посмотри, что на ней.','На фото вокзальные часы: 18:40. Нажимай на цифры над дверью, пока не выйдет 1840.'],talk:["т|Там была фотография. Мужчина и девочка.", "о|Вы их узнали?", "т|Мужчину нет. А у девочки лицо [стёрто].", "о|Кто-то слишком часто его трогал.", "т|Зачем трогать фотографию?", "о|Чтобы не забыть."]},
+ {note:'Не открывай окно. В.',win:1,sp:[[230,430]],red:['Открой',440,212],lie:'Не слушай',hint:['Шипы никуда не денутся. Разве что их засыплет.','Окно можно поднять пальцем.','Подними окно и подожди, пока снег скроет шипы. Потом опусти окно, иначе ветер держит дверь.'],talk:["о|Вы открыли окно.", "т|Хотел посмотреть, идёт ли поезд.", "о|И что?", "т|Идёт снег.|laugh", "-|Она снимает свой красный шарф и заматывает тебе шею.|scarf", "т|А вы?|scarf", "о|А мне не холодно. Мне никогда не холодно, когда вы шутите.|scarf"]},
+ {note:'Дверь открыта. В.',trap:1,open:1,sp:[],red:['Ловушка',620,205],lie:'Она ждёт за дверью',hint:['Проверить можно только одним способом.','Из комнаты сегодня два выхода.','Можно выйти в дверь. А можно поднять окно пальцем и выпрыгнуть.'],talk:["-|Она плачет.", "т|Я же просто вышел.", "о|Вот именно.", "т|Дверь была открыта.", "о|Я знаю. Я три часа сидела и боялась, что вы выйдете.", "о|И что не выйдете, тоже боялась."]},
+ {note:'',pencil:1,alone:1,sp:[],hint:['На стене чистый лист, рядом карандаш.','Лист пустой, но на нём уже писали. Как прочитать вмятины?','Заштрихуй весь лист пальцем.'],talk:["-|Скамейка пустая. В руке у тебя карандаш.", "т|Это писал я?", "-|Никто не отвечает.", "т|Тогда кому из нас верить?"]},
+ {note:'Чемодан не трогай. В.',bag:1,sp:SP,red:['Только нужное',662,205],lie:'Бери всё',hint:['С тяжёлым чемоданом не прыгнуть.','Кому ты всё это везёшь? Уж точно не себе.','Нужны билет, яблоко и варежки. Остальное выложи, нажав ещё раз.'],talk:["о|Собрались?", "т|Скоро поезд.", "о|Я знаю.", {"q": "d26", "a": [["Поедем вместе", ["т|Поедем вместе. Вы хорошо слушаете.", "о|Мне выходить раньше."]], ["Прощайте", ["т|Прощайте. Спасибо за скамейку.", "-|Она кивает и смотрит на варежки."]]], "s": ["-|Она молча застёгивает тебе верхнюю пуговицу."]}, "о|А что говорит грустный поезд?", "т|Откуда вы знаете эту шутку?"]},
+ {note:'Ещё три дня. В.',cal:1,sp:[],red:['Бежим тридцатого',590,205],lie:'Останься',hint:['Ждать три дня? Или нет?','Календарь висит на одном гвозде.','Срывай листки пальцем, пока не будет 30.'],talk:["т|Какое сегодня число?", "о|А какое вам нужно?", "т|Тридцатое.", "-|Она снимает с твоего рукава календарный листок.", "о|Тогда вам пора."]},
+ {note:'',walk:1,sp:[],hint:['','',''],talk:['-|…']},
+ {her:1,note:'',sp:[],hint:['Он сейчас проснётся и пойдёт как всегда.','Осколки, плита, дверь. Всё, что опасно, надо успеть до него или сразу за ним.','Убери три осколка. Когда он отойдёт от плиты, выключи её. Потом открой дверь.'],
+  talk:['о|Кого ждёте?','т|Веру. Поезд в 18:40.','о|Можно, я подожду с вами?','т|Садитесь.','-|Она открывает блокнот.','-|«Опять не узнал. Но подвинулся».']},
+ {her:3,note:'',sp:[],hint:['Он идёт на звук.','Постучи в стену, и он подойдёт туда, где ты стоишь.','Осколки он видит, только пока лампа горит долго. Перейди за них и постучи, когда загорится.'],
+  talk:['о|Какая она, ваша Вера?','т|Смелая. Только темноты боится.','-|Она что-то долго ищет в сумке.','о|…Я тоже раньше боялась.','-|«Лампочку поменять. Стучать громче».']},
+ {her:4,note:'',sp:[],hint:['Он долго ждать не будет.','Ветер сегодня в спину.','Беги влево и прыгай через сугробы заранее.'],
+  talk:['т|Вы запыхались.','о|Бежала. Боялась, что вы уйдёте без меня.','-|Аптека, магазин, четвёртый этаж без лифта.',{q:'t4',a:[['Написать правду',['-|«Оставила его одного. Больше чем на два часа».','-|Врач это прочитает. Пусть.']],['Смягчить',['-|«День прошёл спокойно».','-|Она два раза обводит точку.']]],s:['-|Страница остаётся пустой.']}]},
+ {her:5,note:'',sp:[],hint:['Он идёт только туда, где светло.','Держись чуть впереди. Не слишком близко и не слишком далеко.','На полу табуретка и провод. Убери их раньше, чем он дойдёт.'],
+  talk:['т|Знаете, что говорит грустный поезд?','о|Что?','т|Ту-ту… и всё.','-|Она знает эту шутку с пяти лет.','-|И всё равно смеётся.|laugh']},
+ {her:6,note:'',sp:[],hint:['Стул качается.','Подойди и держи его.','Стул валится вправо, тяни влево. Валится влево, тяни вправо.'],
+  talk:['о|Вы сегодня не звонили.','т|Кому?','о|Никому. Просто тихо было.','-|Руки у неё ещё дрожат.','-|«Убрать стул». Она подчёркивает это дважды.']},
+ {her:7,note:'',sp:[],hint:['Часы должны показывать то, чего он ждёт.','Когда он оборачивается, замри.','Держи кнопку, пока он не смотрит. Нужно ровно 18:40, в конце нажимай коротко.'],
+  talk:['т|Который час?','о|Восемнадцать сорок.','т|У вас всегда восемнадцать сорок.','о|Хорошие часы. Стоят.','-|Пока на них 18:40, он никуда не опоздал.']},
+ {her:9,note:'',sp:[],alone:1,hint:['Ты уже читал эту записку.','День 9. Три слова.','Веры больше нет.'],
+  talk:['-|Он сидит на скамейке один.','-|Она не выходит. Стоит за дверью и слушает.',{q:'t9',a:[['Написать правду',['-|«Сказала ему. Больше так не буду».']],['Смягчить',['-|«Сегодня он был тихий».']]],s:['-|Блокнот она сегодня не открывает.']},'-|Завтра он всё забудет.','-|Она нет.']}
+];
+const HD=[1,3,4,5,6,7,9],H0=28;
+const dn=i=>i>=H0?HD[i-H0]:i===27?30:i+1;
+const LAST=DAYS.length-1,CH={h:34,w:15,min:66,max:456};
+const store={get(){try{return +localStorage.getItem('pts-day')||0}catch{return 0}},set(v){try{localStorage.setItem('pts-day',v)}catch{}}};
+let day=Math.min(LAST,Math.max(0,store.get())),mode='menu',t=0,p,open,anim,pressed,dead,flash,idle,line,hid=0,sayT=0,benchT=0,coyote,buf,cyc,parts=[],chair,min,hat,rung,lampOn,shake=0,loop,sit,dim,notes=[],cloth=0,sway=0,game,torn,keyDrop,evs=[],hist=[],s2={},rec,recT,hintN=0,waves=[],taps=[];
+const key={l:0,r:0};
+let sayTop=0,sayS=1;
+let ac,snd=true,musicOn=true;
+function tone(f,d,v=.2,type='sine',to=f){if(!ac||!snd)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0008,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}
+const knock=()=>{tone(150,.13,.5,'triangle',60)},door=()=>{tone(90,.4,.3,'triangle',55);tone(420,.12,.06)},die=()=>tone(300,.3,.14,'sawtooth',60);
+const hz=m=>440*2**((m-69)/12);
+const MOOD={
+ calm:{bar:3.6,ch:[[41,57,60,64],[45,55,60,64],[38,57,60,65],[43,55,59,62]],up:12,play:.8,pad:.03,key:.085},
+ sad:{bar:4.6,ch:[[45,57,60,64],[41,57,60,65],[38,57,62,65],[40,56,59,64]],up:12,play:.9,pad:.034,key:.09},
+ scary:{bar:5.4,ch:[[26,38,44],[27,39,45],[26,38,41],[25,37,44]],up:36,play:.45,pad:.075,key:.035}};
+const DAYMOOD=['calm','scary','scary','calm','scary','calm','sad','calm','sad','sad','calm','scary','sad','sad','scary','scary','scary','sad','calm','scary','sad','sad','scary','calm','scary','sad','scary','calm','calm','sad','none','calm','scary','calm','sad'];
+function voice(c,out,f,at,len,vol,soft){const g=c.createGain();g.connect(out);g.gain.setValueAtTime(.0001,at);
+ if(soft){g.gain.linearRampToValueAtTime(vol,at+len*.35);g.gain.linearRampToValueAtTime(.0001,at+len)}else{g.gain.linearRampToValueAtTime(vol,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+len)}
+ for(const[k,v,d]of soft?[[1,.6,-5],[1,.6,6]]:[[1,.8,0],[2,.22,3]]){const o=c.createOscillator(),h=c.createGain();o.type=soft?'triangle':'sine';o.frequency.value=f*k;o.detune.value=d;h.gain.value=v;o.connect(h).connect(g);o.start(at);o.stop(at+len+.05)}}
+function bar(c,out,name,n,at){const m=MOOD[name],ch=m.ch[n%4];ch.forEach((q,i)=>voice(c,out,hz(q),at,m.bar*1.35,m.pad*(i?1:1.5),true));
+ if(Math.random()<m.play){const top=ch.slice(1),b=m.bar/6;let i=Math.floor(Math.random()*top.length);for(const k of[0,.75,2.6]){voice(c,out,hz(top[i]+m.up+(name==='scary'&&Math.random()<.4?1:0)),at+b*(k+.5),3.2,m.key*(k?.8:1),false);if(Math.random()<.6)i=(i+1)%top.length}}
+ return m.bar}
+function hall(c){const l=c.sampleRate*2.6|0,b=c.createBuffer(2,l,c.sampleRate);for(let k=0;k<2;k++){const a=b.getChannelData(k);for(let i=0;i<l;i++)a[i]=(Math.random()*2-1)*(1-i/l)**3}const v=c.createConvolver();v.buffer=b;return v}
+function bus(c){const g=c.createGain(),lp=c.createBiquadFilter(),w=c.createGain();lp.type='lowpass';lp.frequency.value=1800;w.gain.value=.5;g.connect(lp);lp.connect(c.destination);lp.connect(w).connect(hall(c)).connect(c.destination);return g}
+let mus,lane,moodNow='',nextBar=0,barN=0;
+function wantMood(){if(mode==='bench')return s2.w?moodW(): day===14?'scary':[4,9,10,18].includes(day)?'calm':'sad';if(mode!=='play')return'calm';if(DAYS[day].seat&&sit)return'calm';if(s2.w)return moodW();return DAYMOOD[day]}
+function music(){if(!ac||ac.state!=='running')return;if(!mus)mus=bus(ac);const n=ac.currentTime,m=wantMood();
+ mus.gain.setTargetAtTime(snd&&musicOn?1:0,n,.25);
+ if(m!==moodNow){if(lane){const o=lane;o.gain.setTargetAtTime(0,n,.7);setTimeout(()=>o.disconnect(),6000)}lane=ac.createGain();lane.gain.setValueAtTime(0,n);lane.gain.setTargetAtTime(1,n,.9);lane.connect(mus);moodNow=m;nextBar=n+.15;barN=0}
+ blow();if(m==='none')return;if(nextBar<n)nextBar=n+.1;while(nextBar<n+.6)nextBar+=bar(ac,lane,m,barN++,nextBar)}
+setInterval(music,200);
+function say(s,sec=4){$('say').className='';$('say').style.cssText='';$('say').textContent=s;$('say').style.top=sayTop+(s2.under?-150*sayS:0)+'px';$('say').hidden=!s;sayT=sec}
+function spawn(){const rv=DAYS[day].rev;s2.under=false;p={x:rv?690:75,y:F,vx:0,vy:0,face:rv?-1:1,g:true,step:0};dead=0;idle=0;coyote=0;buf=0;sit=0}
+function fresh(){const d=DAYS[day];s2=init2(d);spawn();open=!!d.open;anim=open?1:0;pressed=false;cyc=0;parts=[];chair=d.chair||0;min=d.clock?10:40;hat=!d.hat;rung=false;lampOn=!d.dusk;loop=0;dim=0;rec=[];recT=0;evs=[];hist=[];torn=false;cloth=0;keyDrop=0;game={n:0,bolts:4,t:0};
+ notes=(d.notes||(d.note?[[d.note,48,168]]:[])).map(([txt,x,y])=>({txt,x,y,w:0,dy:0,vy:0,shake:0,off:false}));
+ if(d.rev){open=pressed=true;anim=1}if(d.lock&&keyS()<1)keyS(1);if(d.final)min=10;if(!d.sleep&&hushed){hushed=false;snd=true;sndUI()}if(d.her){p.x=s2.h.x0;p.face=s2.h.f0;key.a=0}mode='play';say(d.her===1&&!s2.h.said?'Глава третья. По ту сторону.':day===15?'Глава вторая. Побег.':d.walk?'Тридцатое. Дверь за спиной.':'')}
+let keyV=0;try{keyV=+localStorage.getItem('pts-key')||0}catch{}
+let hushed=false;
+function keyS(v){if(v!==undefined){keyV=v;try{localStorage.setItem('pts-key',v)}catch{}}return keyV}
+const mark=n=>evs.push([rec.reduce((a,q)=>a+q[3],0),n]);
+const SEQ=[2,3,1,3,2,1,1,3];
+function record(dt){if((recT+=dt)<.05)return;recT-=.05;const q=dead?[0,0,0]:[Math.round(p.x),Math.round(p.y),p.face],l=rec[rec.length-1];
+ if(l&&l[0]===q[0]&&l[1]===q[1]&&l[2]===q[2])l[3]++;else{rec.push([...q,1]);if(rec.length>4000)rec.shift()}}
+function saveRec(){if(DAYS[day].her)return;try{const a=JSON.parse(localStorage.getItem('pts-rec')||'{}');a[dn(day)]={path:rec,evs,chair,loop};localStorage.setItem('pts-rec',JSON.stringify(a))}catch{}}
+function wallKnock(){if(mode!=='play'||DAYS[day].walk||DAYS[day].her||dead||p.x>95)return;knock();waves.push({y:p.y-26,t:0});const n=t;taps=taps.filter(v=>n-v<4);taps.push(n);p.face=-1;
+ const k=taps.length,a=taps[k-2]-taps[k-3],b=taps[k-1]-taps[k-2];if(k>2&&a<.6&&b>a*1.4&&b<2){try{localStorage.setItem('pts-knock',day+1)}catch{}setTimeout(()=>{if(mode==='play'){tone(70,.7,.12,'sine',50);waves.push({y:F-60,t:0,soft:1})}},900)}}
+function toBench(){woke=page=false;if(day===8)delete CHO.wait9;saveRec();if(DAYS[day].lock)keyS(0);mode='bench';line=0;benchT=t;talk();ui()}
+function ui(){const play=mode==='play'||mode==='bench';$('menu').hidden=play;$('top').hidden=mode!=='play';if(!play)menu();for(const i of['l','r','j'])$(i).hidden=mode!=='play';const hd=DAYS[day].her,hand=hd&&hd!==4;$('j').setAttribute('aria-label',hand?'Действие':'Прыжок');$('j').querySelector('path').setAttribute('d',hand?'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z':'m3 17 9-11 9 11z')}
+function openDoor(){if(!open){open=true;door()}}
+const lit=c=>(c>1&&c<1.16)||(c>1.4&&c<1.56)||(c>2.05&&c<3.75),LEN=4;
+function kill(){if(dead)return;dead=.7;flash=.7;die();for(let i=0;i<18;i++)parts.push({x:p.x,y:p.y-20,vx:(Math.random()-.5)*260,vy:-Math.random()*280,s:2+Math.random()*5})}
+function step(dt){
+ t+=dt;if(mode==='bench'){typeTick(dt);benchTick()}if(sayT>0&&mode==='play'&&(sayT-=dt)<=0)say('');
+ anim+=((open?1:0)-anim)*Math.min(1,dt*9);
+ for(const q of parts){q.x+=q.vx*dt;q.y=Math.min(F-2,q.y+q.vy*dt);q.vy+=900*dt}
+ for(const w of waves)w.t+=dt;waves=waves.filter(w=>w.t<.6);if(mode!=='play')return;const d=DAYS[day];record(dt);
+ for(const n of notes){n.shake=Math.max(0,n.shake-dt);if(n.off&&n.dy<400){n.vy+=900*dt;n.dy+=n.vy*dt}}
+ if(d.her)return her(d.her,dt);if(d.walk)return walk(dt);
+ if(d.mirror){hist.push([p.x,p.y,p.face,p.step,Math.abs(p.vx)>20,dead]);if(hist.length>40)hist.shift();sway=Math.max(0,sway-dt);if(!cloth&&p.x>480&&Math.abs(p.vx)>60)sway=.6;if(cloth&&cloth<400)cloth+=dt*420}
+ if(d.lamp){const b=cyc;cyc=(cyc+dt)%LEN;for(const k of[1,1.4,2.05])if(b<k&&cyc>=k)knock()}
+ if(dead){if((dead-=dt)<=0){if(d.open&&!d.hat&&!d.trap){const f=cyc,c=rec;fresh();cyc=f;rec=c}else spawn()}return}
+ const dir=key.r-key.l;p.vx+=(dir*(d.grief||s2.ate?110:220)-p.vx)*Math.min(1,dt*18);if(dir)p.face=dir;
+ if(dir||!p.g)idle=0;else idle+=dt;
+ if(d.wait&&!open&&idle>10){say('За дверью шаги.');openDoor()}
+ coyote=p.g?.09:coyote-dt;buf-=dt;
+ if(buf>0&&coyote>0&&!s2.under){p.vy=d.bag?-520+extra()*130:-520;p.g=false;buf=coyote=0;tone(200,.1,.05,'sine',320)}
+ const oy=p.y;p.vy+=1500*dt;p.x=Math.max(s2.under?366:42,Math.min(d.more&&s2.ext>=240?990:758,p.x+p.vx*dt));p.y+=p.vy*dt;p.g=false;
+ push(d,oy);
+ const G=s2.under?F+56:d.win?F-Math.round(s2.snow*24*Math.max(0,Math.min(1,(p.x-200)/40,(692-p.x)/40))):F;if(p.y>=G){p.y=G;p.vy=0;p.g=true}
+ else if(d.plat&&p.vy>=0&&oy<=PLAT.y+.5&&p.y>=PLAT.y&&p.x>PLAT.x-8&&p.x<PLAT.x+PLAT.w+8){p.y=PLAT.y;p.vy=0;p.g=true}
+ else if(chair&&!d.seat&&p.vy>=0&&oy<=F-CH.h+.5&&p.y>=F-CH.h&&Math.abs(p.x-chair)<CH.w+14){if(p.vy>90){p.x=Math.max(chair-14,Math.min(chair+14,p.x));p.vx*=.3}p.y=F-CH.h;p.vy=0;p.g=true}
+ things(d,dt);if(mode==='play')things2(d,dt);if(mode==='play')things3(d,dt);if(mode!=='play')return;
+ if(p.g&&Math.abs(p.vx)>20){const s=p.step;p.step+=Math.abs(p.vx)*dt/26;if(Math.floor(s)!==Math.floor(p.step))tone(95,.05,.05,'triangle',60)}
+ if(d.btn&&!d.rev&&!d.duo&&!pressed&&Math.abs(p.x-d.btn[0])<20&&p.y>d.btn[1]-7&&p.y<=d.btn[1]){pressed=true;mark('btn');tone(500,.07,.12,'square',250);
+  if(d.open){open=false;door();say('Дверь закрылась.')}else if(d.wait||d.lock)say('Ничего не произошло.');else if(d.final){say('Щёлк. Дверь заперли снаружи.',6);mark('btn')}else openDoor()}
+ if(!(d.seat&&loop))for(const[a,w]of d.sp)if(!(d.lamp&&lit(cyc))&&!(d.win&&s2.snow>=1)&&p.x+7>a+4&&p.x-7<a+w-4&&p.y>F-16&&!s2.under)return kill();
+ if(!d.own&&open&&anim>.6&&p.g&&p.x>708){if(d.trap)choose('out24','door');if(!d.seat)return toBench();loop++;door();spawn();parts=[];anim=0;say(loop===1?'Та же комната.':loop===5?'Куда ты спешишь?':'',3)}
+}
+function push(d,oy){if(!chair||d.seat||p.y<=F-CH.h+2||oy<=F-CH.h+.5)return;const g=CH.w+9,dx=p.x-chair;if(Math.abs(dx)>=g)return;
+ const side=dx<0?-1:1;chair=Math.max(CH.min,Math.min(CH.max,p.x-side*g));if(Math.abs(p.x-chair)<g)p.x=chair+side*g;p.vx*=.8;scrape()}
+let scr=0;function scrape(){if(t-scr>.16){scr=t;tone(70,.1,.07,'sawtooth',55)}}
+function things(d,dt){const top=p.y-51;
+ if(d.bell){pressed=pressed&&!p.g;if(!pressed&&p.vy<0&&Math.abs(p.x-d.bell)<28&&top<=142){pressed=true;p.vy=60;tone(880,.5,.14);tone(1320,.4,.07);if(!open)rung=true}
+  if(rung&&!open){const b=idle-dt;for(const k of[1,1.8,2.6,3.4,4.2])if(b<k&&idle>=k)tone(80,.16,.12+k*.05,'triangle',48);if(idle>5)openDoor()}}
+ if(d.clock&&p.vy<0&&Math.abs(p.x-250)<26&&top<=137){p.vy=60;tone(700,.06,.12,'square',500);min+=10;if(min>40){min=10;say('Стрелка отскочила назад.')}else say('18:'+min,1.5)}
+ if(d.tri){game.t+=dt;const n=SEQ[game.n%8],b=game.t-dt;if(!open){for(let i=0;i<n;i++){const k=.9+i*.34;if(b<k&&game.t>=k){knock();waves.push({y:F-50,t:0})}}if(game.t>4.4)game.t=0}
+  if(pressed&&p.g)pressed=false;if(!pressed&&!open&&p.vy<0&&top<=168)d.tri.forEach((X,i)=>{if(Math.abs(p.x-X)>=24)return;pressed=i+1;p.vy=60;mark('n'+(i+1));tone(520+i*130,.3,.12);game.n++;game.t=-.6;
+   if(i+1===n){game.bolts=4;tone(110,.25,.25,'square',70);say('Угадал. Засовов снова четыре.',2.5)}else{game.bolts--;[0,110,220].forEach((q,j)=>setTimeout(()=>tone(620+j*90,.12,.06),q));say(game.bolts?'За стеной тихо смеются.':'За стеной кто-то выиграл.',2.5);if(!game.bolts)openDoor()}})}
+ if(d.sleep){if(p.vy<0&&Math.abs(p.x-450)<26&&top<=128){p.vy=60;lampOn=!lampOn;mark('lamp');tone(lampOn?900:500,.05,.12,'square',400)}const o=!lampOn&&!snd;if(o!==open){open=o;door();say(o?'За стеной ровное дыхание.':'',3)}
+  if(!keyDrop&&keyS()===1&&p.vy<0&&Math.abs(p.x-160)<26&&top<=200)dropKey();
+  if(keyDrop&&keyS()===1&&Math.abs(p.x-keyDrop)<20&&p.g){keyS(2);mark('key');tone(1200,.2,.1);tone(1600,.3,.08);say('Ключ у тебя.')}}
+ if(d.lock&&!open&&keyS()===2&&p.x>680){mark('unlock');tone(1300,.1,.1,'square',700);openDoor()}
+ if(d.final&&!open&&torn&&!pressed){min=10+30*Math.min(1,idle/10);if(idle>10){say('Часы дошли. Дверь открыта.');openDoor()}}
+ if(d.dusk){if(p.vy<0&&Math.abs(p.x-450)<26&&top<=128){p.vy=60;lampOn=!lampOn;tone(lampOn?900:500,.05,.12,'square',400)}const o=min===40&&lampOn;if(o!==open){open=o;door()}}
+ if(d.hat){if(!hat&&Math.abs(p.x-d.hat)<26&&p.y-44<=222){hat=true;tone(420,.15,.1,'sine',640)}
+  const o=hat||p.x<630;if(o!==open){open=o;door();if(!o){shake=.5;say('Дверь закрылась перед носом.',2.5)}}shake=Math.max(0,shake-dt)}
+ if(d.grief)dim=Math.min(1,dim+dt/7);
+ if(d.seat){const near=Math.abs(p.x-chair)<26&&p.y>=F-1;if(near&&idle>.9)sit+=dt;else sit=0;if(sit>0){p.x+=(chair-p.x)*Math.min(1,dt*8);dim=Math.min(1,sit/2.6);if(sit>2.8)toBench()}else dim=0}}
+function init2(d){const s={under:false,hits:0,broken:false,air:false,box:false,st:0,gt:0,gx:0,ext:0,cam:0,aT:-9,bT:-99,i:0,ate:0,sleepy:0,asleep:false,key:false,path:null,pc:PCS.map(q=>[...q]),ok:0,code:[0,0,0,0],win:0,snow:0,seen:false,ink:[],cells:new Set(),done:0,inb:new Set(),date:27,fl:0,wind:0};if(d.cal)s.date=27;if(d.walk)s.w={ph:0,cam:0,fade:0,gt:0,gust:0,gx:2700,gs:0,gf:-1,mv:false,wait:0,mit:0,seen:0,stop:0,st:-1,dk:0,adult:false,feet:[],fd:0,out:0};if(d.duo)s.path=shadowPath();if(d.her)s.h=her0(d.her);return s}
+function shadowPath(){let out=[];try{const q=JSON.parse(localStorage.getItem('pts-rec')||'{}')[1];if(q)for(const[a,b,c,n]of q.path)for(let i=0;i<Math.min(n,20);i++)out.push([a,b,c])}catch{}
+ if(out.length&&out.length<1500&&out.some(onA))return out;out=[];const go=(a,b,y)=>{for(let q=a;q<b;q+=11)out.push([q,y,1])},hop=(a,b,y0,y1,n)=>{for(let i=0;i<=n;i++){const k=i/n;out.push([a+(b-a)*k,y0+(y1-y0)*k-(y0===y1?90:75)*4*k*(1-k),1])}};
+ go(75,245,F);hop(245,345,F,235,10);for(let i=0;i<14;i++)out.push([350,235,1]);go(350,392,235);hop(392,565,235,F,15);go(565,720,F);return out}
+const onA=q=>Math.abs(q[0]-350)<22&&Math.abs(q[1]-235)<4;
+const alone=()=>DAYS[day].alone||day===23&&CHO.out24==='window'||day===20&&!CHO.eat21;
+function things2(d,dt){const s=s2,top=p.y-51,landed=p.g&&s.air;s.air=!p.g;
+ if(d.board){const near=Math.abs(p.x-d.board)<26;
+  if(!s.under&&!s.broken){if(near&&!s.near&&p.g)tone(190,.22,.09,'sawtooth',120);s.near=near;
+   if(landed&&near&&p.y>=F){s.hits++;mark('board');tone(150-s.hits*20,.35,.2,'sawtooth',70);if(s.hits>=3){s.broken=true;for(let i=0;i<14;i++)parts.push({x:d.board+(i-7)*4,y:F-4,vx:(i-7)*22,vy:-160-i*9,s:4});say('Доска провалилась.',2.5)}}}
+  if(s.broken&&!s.under&&p.y>=F&&Math.abs(p.x-d.board)<15){s.under=true;p.g=false;p.vx=0}
+  if(s.under){if(p.x>560&&!s.box){s.box=true;mark('box');say('Жестяная коробка. Внутри детский рисунок и чей-то молочный зуб.',5)}if(p.x>704)toBench()}}
+ if(d.guest){const hid=p.x>742;s.gt+=dt;const b=s.gt-dt,at=(...k)=>k.some(q=>b<q&&s.gt>=q);
+  const caught=()=>{s.st=6;s.gt=0;s.gx=Math.max(s.gx,560);say('Она: Звонили? Я здесь.',2.6)};
+  if(s.st===0&&p.vy<0&&Math.abs(p.x-d.guest)<26&&top<=168){p.vy=60;s.st=1;s.gt=0;mark('ring');tone(880,.5,.14);tone(1320,.4,.07)}
+  else if(s.st===1){if(at(.7,1.3,1.9,2.5,3.1))tone(80,.16,.2,'triangle',48);if(s.gt>3.6){open=true;door();s.gx=722;if(hid){s.st=3}else caught()}}
+  else if(s.st===3){s.gx-=110*dt;if(!hid&&s.gx>520)caught();else if(s.gx<150){s.st=4;s.gt=0;say('Она: Вы где?',2)}}
+  else if(s.st===4){if(s.gt>1.8)s.st=5}
+  else if(s.st===5){s.gx+=120*dt;if(s.gx>520&&!hid)caught();else if(s.gx>720){s.st=0;open=false;door();say('Она ушла искать тебя.',2.5)}}
+  else if(s.st===6){if(s.gt>2.6){s.st=0;open=false;door()}}
+  if([3,4,5].includes(s.st)&&s.gx<=520&&p.g&&p.x<738&&p.x>696)toBench()}
+ if(d.rev){min=(40-t*4%60+60)%60;const on=p.g&&Math.abs(p.x-350)<20&&p.y===235;if(on&&pressed&&s.off){pressed=false;open=false;door();mark('unpress');tone(250,.08,.12,'square',500);say('Кнопка отжалась. Дверь закрылась.',2.5)}s.off=!on;
+  if(open&&anim>.6&&p.g&&p.x>712){door();loop++;spawn();say('Ты уже выходил.',2.5)}
+  if(p.x<92&&p.g&&idle>1.1){if(open){if(!s.told){s.told=true;say('Дверь ещё открыта. Так утро не начинается.',3)}}else{dim=Math.min(1,dim+dt/1.6);if(dim>=1)toBench()}}else{s.told=false;dim=Math.max(0,dim-dt*2)}}
+ if(d.duo){const n=s.path.length,o=Math.floor(s.i);s.i+=dt*20;const c=Math.floor(s.i);if(s.i>n+30)s.i=0;if(c!==o&&c>0&&c<n&&onA(s.path[c])&&!onA(s.path[c-1])){s.aT=t;tone(400,.09,.1,'square',220)}
+  const on=p.g&&Math.abs(p.x-350)<20&&p.y===235;if(on&&s.off){tone(300,.07,.08,'square',200)}s.off=!on;
+  if(p.vy<0&&Math.abs(p.x-d.duo)<26&&top<=168){p.vy=60;s.bT=t;mark('duo');tone(620,.3,.13)}
+  if(!open&&Math.abs(s.aT-s.bT)<.55){say('Щёлк. Вдвоём получилось.',3);openDoor()}}
+ if(d.more){if(s.ext>=240){const c=Math.max(0,Math.min(240,p.x-400));s.cam+=(c-s.cam)*Math.min(1,dt*6)}else s.cam=s.ext;if(!grab&&s.ext>0&&s.ext<240)s.ext=Math.max(0,s.ext-dt*700);if(p.g&&p.x>902&&p.x<938)toBench()}
+ if(d.dinner){const at=Math.abs(p.x-d.dinner)<22;
+  if(!s.ate&&!s.asleep&&at&&p.y>=F&&idle>1.1){s.ate=.01;choose('eat21',1);mark('ate');say('Ты поел. Комната поплыла.',3)}
+  if(s.ate){s.ate=Math.min(1,s.ate+dt/2.5);if(s.ate>=1&&!open){say('Она открывает тебе дверь.',3);openDoor()}}
+  else{s.sleepy=s.asleep?1:at?0:Math.min(1,idle/9);if(!s.asleep&&idle>9&&!at){s.asleep=true;say('Она уснула.',2.5)}
+   if(s.asleep&&!s.key){if(p.vy<-100&&p.x>300){s.asleep=false;idle=0;tone(240,.2,.1);say('Она вздрогнула и проснулась.',2.5)}else if(p.g&&Math.abs(p.x-655)<14){s.key=true;choose('eat21',0);mark('steal');tone(1200,.2,.06);say('Ключ у тебя.',2.5)}}
+   if(s.key&&!open&&p.x>684){tone(1300,.1,.1,'square',700);openDoor()}}}}
+const PH={x:330,y:118,w:200,h:132},PCS=[[585,226],[45,212],[565,70],[168,208]],home4=i=>[PH.x+i%2*100,PH.y+(i>>1)*66];
+const CELL=i=>[584+i*44,170,40,46],SHEET={x:300,y:112,w:220,h:130},CAL={x:352,y:108,w:96,h:120};
+const ITEMS=[['билет',1,'Билет. Половина слова стёрта.'],['утюг',0,'Утюг. Тяжёлый.'],['яблоко',1,'Яблоко. Ей в дорогу.'],['книга',0,'Книга. Ты её уже читал. Наверное.'],['варежки',1,'Варежки. Тебе малы.'],['будильник',0,'Будильник. Тикает, выдаст.']],IX=i=>[240+i*61,196];
+const extra=()=>ITEMS.reduce((a,q,i)=>a+(s2.inb.has(i)&&!q[1]?1:0),0),need=()=>ITEMS.every((q,i)=>!q[1]||s2.inb.has(i));
+const inR=(X,Y,q,m=0)=>X>q.x-m&&X<q.x+q.w+m&&Y>q.y-m&&Y<q.y+q.h+m,WIN={x:560,y:78,w:92,h:84};
+function things3(d,dt){const s=s2,top=p.y-51;
+ if(d.win||d.trap)s.wind+=dt;
+ if(d.win){if(s.win>.9){s.snow=Math.min(1,s.snow+dt/6);if(s.snow>=1&&!s.seen){s.seen=true;say('Шипов больше не видно. Но дверь держит ветер.',3.5)}}const o=s.snow>=1&&s.win<.1;if(o!==open){open=o;door()}}
+ if(d.trap&&s.win>.9&&p.vy<0&&Math.abs(p.x-606)<34&&top<=172){choose('out24','window');mark('window');tone(500,.4,.1,'sine',120);return toBench()}
+ if(d.bag&&p.x>640&&!open){if(need()&&!extra())openDoor();else if(!s.told){s.told=true;say(need()?'Слишком тяжело. Чемодан не проходит.':'Чего-то не хватает.',2.5)}}else if(d.bag&&p.x<600)s.told=false;
+ if(d.cal){s.fl=Math.max(0,s.fl-dt);if(s.date===30&&s.fl<=0&&!open){say('Тридцатое.',3);openDoor()}}}
+function grab3(d,X,Y){const s=s2;
+ if(d.photo){if(s.ok<4){for(let i=3;i>=0;i--)if(!s.pc[i].fix&&inR(X,Y,{x:s.pc[i][0],y:s.pc[i][1],w:100,h:66},4)){grab={X,Y,pc:i,ox:X-s.pc[i][0],oy:Y-s.pc[i][1]};return true}}
+  for(let i=0;i<4;i++){const[a,b,w,h]=CELL(i);if(!open&&inR(X,Y,{x:a,y:b,w,h},2)){s.code[i]=(s.code[i]+1)%10;tone(500+i*60,.05,.1,'square',300);if(s.code.join('')==='1840'){mark('code');say('Щёлк. Замок открылся.',3);openDoor()}return true}}}
+ if((d.win||d.trap)&&inR(X,Y,WIN,10)){grab={X,Y,win:1,w0:s.win};return true}
+ if(d.pencil&&!s.done&&inR(X,Y,SHEET,12)){grab={X,Y,ink:1};draw3(X,Y);return true}
+ if(d.bag){for(let i=0;i<6;i++){const[a,b]=IX(i);if(inR(X,Y,{x:a-28,y:b-30,w:56,h:58},2)){const on=s.inb.has(i);on?s.inb.delete(i):s.inb.add(i);mark('bag'+i);tone(on?220:330,.09,.1,'triangle',on?150:420);say(on?'Выложил.':ITEMS[i][2],2.2);return true}}}
+ if(d.cal&&s.date<30&&s.fl<=0&&inR(X,Y,CAL,10)){grab={X,Y,cal:1};return true}return false}
+function draw3(X,Y){const s=s2;s.ink.push([X,Y]);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const u=Math.floor((X-SHEET.x)/14)+a,v=Math.floor((Y-SHEET.y)/14)+b;if(u>=0&&v>=0&&u<15&&v<9)s.cells.add(u+v*15)}
+ if(s.ink.length%4===0)tone(900+Math.random()*300,.04,.025,'sawtooth',700);if(s.cells.size>84&&!s.done){s.done=t||.01;grab=null;mark('pencil');tone(55,2.4,.3,'sine',40);say('Это твой почерк.',6);setTimeout(()=>{if(mode==='play'&&DAYS[day].pencil)openDoor()},2600)}}
+function drag3(X,Y){const g=grab,s=s2;if(g.it!==undefined){g.cx=X;g.cy=Y;return true}if(g.pc!==undefined){const q=s.pc[g.pc],H=home4(g.pc);q[0]=X-g.ox;q[1]=Y-g.oy;if(Math.hypot(q[0]-H[0],q[1]-H[1])<24){[q[0],q[1]]=H;q.fix=true;s.ok++;grab=null;tone(420+s.ok*80,.12,.12);if(s.ok===4){mark('photo');say('Вокзал. Мужчина и девочка.',4)}}return true}
+ if(g.win){s.win=Math.max(0,Math.min(1,g.w0+(g.Y-Y)/60));return true}
+ if(g.ink){const[a,b]=s.ink[s.ink.length-1],n=Math.ceil(Math.hypot(X-a,Y-b)/10);for(let i=1;i<=n&&!s.done;i++)draw3(a+(X-a)*i/n,b+(Y-b)*i/n);return true}
+ if(g.cal){if(Math.hypot(X-g.X,Y-g.Y)>30){grab=null;s.date++;s.fl=s.date<30?1.7:.8;mark('cal'+s.date);tone(1100,.3,.1,'sawtooth',200);for(let i=0;i<8;i++)parts.push({x:400+(i-4)*8,y:180,vx:(i-4)*30,vy:-90,s:5})}return true}return false}
+function endGrab(){if(grab?.it!==undefined)dropW();if(grab?.win){s2.win=s2.win>.5?1:0;tone(160,.2,.15,'triangle',90)}if(grab?.scroll){if(s2.ext>140){s2.ext=240;mark('wall');tone(60,.9,.3,'sawtooth',40);say('Стена отъехала.',2.5)}}}
+const SHEL=[[640,'киоск'],[1150,'будка'],[1690,'остановка']],DRIFT=[900,1430,1960],BX=2700,STOPS=[[2080,'Девочка: Смотри, следы. Это всё твои.'],[1330,'Девочка: Не так быстро. Ты всегда бежишь.'],[640,'Девочка: Тут мы ели мороженое. В мороз. Мама ругалась.']],GOODS=[0,2,4];
+const HINTW=[['Дверь на улицу справа.','Просто иди вправо.','Иди вправо до конца коридора.'],
+ ['Ветер сильнее тебя. Но не всё время.','Сначала он свистит, потом сдувает. Спрячься за чем-нибудь большим.','Стой за киоском, будкой или остановкой, пока дует. Стихло: беги дальше. Сугробы перепрыгивай.'],
+ ['У неё замёрзли руки.','Для кого ты собирал чемодан?','Перетащи варежки пальцем к девочке. Или просто стой и жди поезд.'],
+ ['Не отпускай её руку.','Она иногда останавливается. Подожди её.','Иди влево вместе с ней. Если она встала, стой рядом, пока не пойдёт.'],
+ ['Осталось дойти до зеркала.','Посмотри в него.','Иди влево к зеркалу и остановись.']];
+const moodW=()=>{const h=s2.w.ph;return h===0?'scary':h<3?'none':h===3?'calm':'sad'};
+let windN=null;
+function blow(){const w=s2.w||s2.h?.w,on=w&&(mode==='play'||mode==='bench')&&w.ph>0&&w.ph<4&&snd;if(!windN){if(!on)return;const l=ac.sampleRate*3|0,b=ac.createBuffer(1,l,ac.sampleRate),a=b.getChannelData(0);let q=0;for(let i=0;i<l;i++){q=q*.97+(Math.random()*2-1)*.03;a[i]=q*4*Math.min(1,i/9000,(l-i)/9000)}
+  const o=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();o.buffer=b;o.loop=true;fl.type='bandpass';fl.frequency.value=420;fl.Q.value=.8;g.gain.value=0;o.connect(fl).connect(g).connect(ac.destination);o.start();windN={g,fl}}
+ windN.g.gain.setTargetAtTime(on?.1+w.gust*.3:0,ac.currentTime,.25);windN.fl.frequency.setTargetAtTime(on?380+w.gust*500:380,ac.currentTime,.3)}
+function chat(list,after){const w=s2.w;w.after=after;key.l=key.r=0;p.vx=0;w.mv=false;grab=null;mode='bench';line=0;benchT=t;conv=list.slice();ui();speak()}
+function scene(ph,X){const w=s2.w;w.ph=ph;w.fade=1;hintN=0;p.x=X;p.vx=0;p.y=F;p.vy=0;w.cam=ph===4?0:Math.max(0,Math.min(2130,X-400));w.gust=0;w.gt=0;w.feet=[]}
+function walk(dt){const w=s2.w;w.fade=Math.max(0,w.fade-dt/.9);if(mode!=='play')return;
+ const dir=key.r-key.l,held=w.ph===3&&Math.abs(w.gx-p.x)<66;let sp=w.ph===3?held?122:150:w.ph===4?110:220;
+ p.vx+=(dir*sp-p.vx)*Math.min(1,dt*18);if(dir){p.face=dir;idle=0}else idle+=dt;
+ coyote=p.g?.09:coyote-dt;buf-=dt;if(buf>0&&coyote>0&&w.ph<3){p.vy=-520;p.g=false;buf=coyote=0;tone(200,.1,.05,'sine',320)}
+ let lo=42,hi=758;
+ if(w.ph===1||w.ph===3){const b=w.gt;w.gt=(w.gt+dt)%5.9;const g=w.gt;if(b<3.4&&g>=3.4)tone(700,.8,.05,'sine',1500);w.gust+=((g>4.2?1:g>3.4?.35:0)-w.gust)*Math.min(1,dt*6)}else w.gust*=1-Math.min(1,dt*3);
+ if(w.ph===1){hi=2900;const safe=SHEL.some(q=>Math.abs(q[0]-p.x)<48);if(w.gt>4.2&&!safe&&p.x>150&&p.x<2150){p.vx=-330;lo=Math.max(42,...SHEL.map(q=>q[0]).filter(q=>q<p.x));if(!w.told){w.told=true;say('Ветер сдувает назад.',2.5)}}}
+ if(w.ph===2){lo=2420;hi=BX-44}if(w.ph===3){hi=BX}if(w.ph===4){lo=330;hi=700}
+ const ox=p.x;p.vy+=1500*dt;p.x=Math.max(lo,Math.min(hi,p.x+p.vx*dt));if(w.ph===1)for(const q of DRIFT){const L=q-30,R=q+30;if(p.y>F-26&&p.x>L&&p.x<R){if(ox<=L)p.x=L;else if(ox>=R)p.x=R}}
+ p.y+=p.vy*dt;p.g=false;let G=F;if(w.ph===1)for(const q of DRIFT)if(Math.abs(p.x-q)<30&&p.y-p.vy*dt<=F-25)G=F-26;if(p.y>=G){p.y=G;p.vy=0;p.g=true}
+ p.step+=Math.abs(p.vx)*dt/24;
+ if(w.ph>0&&w.ph<4){w.fd+=Math.abs(p.x-ox);if(w.fd>17&&p.g){w.fd=0;w.feet.push([p.x,p.face]);if(w.ph===3)w.feet.push([w.gx+5,w.gf]);if(w.feet.length>160)w.feet.shift()}
+  const c=Math.max(0,Math.min(2130,p.x-(w.ph===2?470:400)));w.cam+=(c-w.cam)*Math.min(1,dt*5)}
+ if(w.ph===0&&p.x>738){door();scene(1,95);say('Снег.',2.5)}
+ else if(w.ph===1&&p.x>BX-72&&p.g){w.cam=Math.min(2130,p.x-440);chat(['д|Ты опоздал.','т|Я бежал.','д|Я знаю. Ты всегда бежишь.','т|А поезд?','д|Поезд уже был. Давно.','-|Рельсы занесло. Часы на вокзале стоят.','-|Она дует на руки. Чемодан раскрылся от ветра.'],()=>{w.ph=2;hintN=0;idle=0})}
+ else if(w.ph===2){if(grab)idle=0;if(idle>1.2)w.wait=Math.min(1,w.wait+dt/22);
+  if(w.wait>=1){choose('mitt',0);mark('waited');w.mit=1;chat(['-|Снег уже по колено. Поезда нет.','-|Она сама достаёт варежки. Потом берёт тебя за руку.','д|Пойдём домой.','т|Я жду Веру.','д|Она умеет ждать.','т|Вы её знаете?','д|Немного.'],home)}}
+ else if(w.ph===3){const st=STOPS[w.st+1];w.mv=false;
+  if(w.stop>0){if(held)w.stop-=dt}else{if(st&&w.gx<=st[0]){w.st++;w.stop=2.8;say(st[1],3.6)}else{const to=p.x+34,q=to-w.gx;if(Math.abs(q)>3&&Math.abs(q)<130){const v=Math.min(116,Math.abs(q)*8);w.gx+=Math.sign(q)*v*dt;w.gf=Math.sign(q);w.gs+=v*dt/17;w.mv=v>25}}}
+  if(held){w.dk=Math.max(0,w.dk-dt*1.6);if(w.gt>4.5&&!w.pair){w.pair=true;say('Вдвоём не сдувает.',3)}}else{w.dk=Math.min(1,w.dk+dt/2.1);if(w.dk>=1){p.x=w.gx-34;p.vx=0;w.dk=.85;mark('lost');say('Девочка: Не отпускай.',2.5)}}
+  if(p.x<118&&held){door();scene(4,690);w.gx=724;w.dk=0;w.stop=0;say('Дома тепло.',2.5)}}
+ else if(w.ph===4){const q=p.x+36-w.gx;w.mv=false;if(Math.abs(q)>3){const v=Math.min(116,Math.abs(q)*8);w.gx+=Math.sign(q)*v*dt;w.gf=Math.sign(q);w.gs+=v*dt/17;w.mv=v>25}
+  if(p.x<400&&(idle>.7||p.x<=331)){mark('mirror');p.face=1;w.gf=-1;chat(['т|Там старик.',{act:1},'-|Он держит за руку женщину. На ней детские варежки.','о|Он вас обижает?','т|Нет. Он грустный.','т|А где девочка?','о|Она выросла.','т|Когда?','о|Пока вы бежали.','-|Она снимает варежки. Они ей давно малы.|bare','т|У вас руки ледяные.','о|Пойдёмте пить чай.','т|А который час?','о|Восемнадцать сорок.','т|Тогда успеем.'],()=>{w.ph=5;w.out=.001})}}
+ else if(w.ph===5){key.l=key.r=0;p.vx=0;w.out+=dt/2.6;if(w.out>=1){saveRec();say('');day=H0;store.set(day);if(nameRec&&nameRec.max<H0){nameRec.max=H0;saveName()}mode='end';$('txt').textContent='Глава вторая пройдена. Дальше те же дни, но её глазами.';ui()}}}
+function home(){const w=s2.w;w.ph=3;w.gx=BX-14;w.gf=-1;w.gt=0;p.face=-1;hintN=0;w.feet=[];say('Не отпускай её руку.',3)}
+const goodAt=i=>[BX-205+i*48,196];
+function grabW(X,Y){const w=s2.w;if(w.ph!==2)return false;X+=w.cam;for(let i=0;i<3;i++){const[a,b]=goodAt(i);if(i!==w.gone&&Math.abs(X-a)<26&&Math.abs(Y-b)<30){grab={X:X-w.cam,Y,it:i,cx:X-w.cam,cy:Y};return true}}return false}
+function dropW(){const w=s2.w,g=grab,X=g.cx+w.cam;idle=0;if(Math.hypot(g.cx-g.X,g.cy-g.Y)<12)return say(['Детский билет. Число на нём давно прошло.','','Яблоко. Красное.','','Варежки. Маленькие.'][GOODS[g.it]],3);
+ if(Math.abs(X-BX)>60||g.cy<205)return;tone(520,.2,.1,'sine',700);
+ if(g.it===0)say('Девочка: Он старый. Я по нему уже приехала.',4);else if(g.it===1){w.gone=1;choose('apple',1);say('Девочка: Красное. Ты помнишь.',4)}
+ else{choose('mitt',1);mark('mittens');w.gone=2;w.mit=1;chat(['-|Ты надеваешь ей варежки. Сначала левую, потом правую.','д|Тёплые.','т|Пойдём домой. Холодно.','д|А поезд?','т|Подождёт. Теперь его очередь.','-|Она смеётся.','д|Ты дорогу помнишь?','т|[Помню]…','д|Тогда держись за меня.'],home)}}
+function kid(X,Y,face,st,mv,mit,sit){x.save();x.translate(X,Y);x.scale(face*.74,.74);if(sit){x.save();x.translate(0,-9);x.scale(-1,1);woman(0,0,0);x.restore()}else standing(0,0,1,st,mv);const y=sit?-9:0;rr(-7,y-36,15,6,RED);rr(-9,y-33,5,17,RED);if(mit)for(const k of[-11,12]){x.fillStyle=RED;x.beginPath();x.arc(k,y-17,4.4,0,7);x.fill()}x.restore()}
+function lady(X,Y,face,mit,k=1){x.save();x.translate(X,Y);x.scale(k,k);standing(0,0,face,0,0);if(mit)for(const q of[-12,12]){x.strokeStyle=INK;x.lineWidth=3.5;x.beginPath();x.moveTo(q*.3,-31);x.lineTo(q,-20);x.stroke();x.fillStyle=RED;x.beginPath();x.arc(q,-17,3.4,0,7);x.fill()}x.restore()}
+function oldMan(X,Y,k){x.save();x.translate(X,Y);x.scale(k,k);x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(-15,0);x.lineTo(-13,-24);x.lineTo(-6,-24);x.stroke();x.scale(-1,1);x.rotate(.2);man(0,0,1,0,0,0,INK,false);x.fillStyle='#fff';x.strokeStyle=INK;x.lineWidth=1.2;x.beginPath();x.moveTo(7,-37);x.quadraticCurveTo(9,-26,2,-29);x.lineTo(1,-34);x.fill();x.stroke();x.restore()}
+function mdoor(X,on){rr(X-27,F-74,54,74,INK);rr(X-21,F-68,42,68,on?'#fff':'#55585b');if(!on){x.fillStyle=RED;x.beginPath();x.arc(X+14,F-32,3,0,7);x.fill()}}
+function flakes(n,g){x.fillStyle='#fff';for(let i=0;i<n;i++){const k=t*(26+i%5*9),X=30+((i*97.3-k*.5-w30*g+i*i)%740+740)%740,Y=40+(i*53.7+k)%258,q=1.2+i%3*.7;g>.4?x.fillRect(X,Y,q+g*16,q*.8):x.fillRect(X,Y,q*1.5,q*1.5)}}
+let w30=0;
+function corridor(){rr(30,40,740,F-40,'#a9adae');lamp(true);rr(30,F-52,740,3,'#8d9396');for(const X of[210,390]){mdoor(X,false);x.fillStyle='#fff';x.font='13px Oswald,sans-serif';x.textAlign='center';x.fillText(X===210?'16':'17',X,F-54)}
+ mdoor(80,true);x.strokeStyle='#55585b';x.lineWidth=2;x.fillStyle=INK;x.font='14px Neucha,cursive';x.textAlign='left';for(const[y,n]of[[28,'5 лет'],[43,'6 лет'],[57,'7 лет']]){x.beginPath();x.moveTo(110,F-y);x.lineTo(119,F-y);x.stroke();x.fillText(n,122,F-y+4)}
+ const o=CHO.page15;CHO.page15='torn';scrawl('Беги',560,190,false,54);CHO.page15=o;{const X=520;rr(X-44,F-34,88,4,INK);rr(X-44,F-22,88,5,INK);rr(X-38,F-36,5,36,INK);rr(X+33,F-36,5,36,INK)}mdoor(735,true)}
+function outside(w){const c=w.cam;x.save();x.beginPath();x.rect(30,40,740,F-40);x.clip();const g=x.createLinearGradient(0,40,0,F);g.addColorStop(0,'#6f7a84');g.addColorStop(1,'#c3c8ca');x.fillStyle=g;x.fillRect(30,40,740,F-40);
+ x.save();x.translate(-c*.35,0);for(let i=0;i<13;i++){const X=i*150-20,h=70+i*47%85;rr(X,F-h,118,h,'#8b949b');x.fillStyle='#a9b1b6';for(let j=0;j<6;j++)if((i*5+j*3)%4)x.fillRect(X+16+j%3*34,F-h+14+(j>2?30:0),14,16)}x.restore();
+ x.save();x.translate(-c,0);
+ rr(-40,60,250,F-60,'#3a3d40');for(let i=0;i<6;i++)rr(-10+i%3*70,84+(i>2?62:0),32,38,i===1?RED:'#55585b');mdoor(95,true);
+ for(const X of[330,960,1530,2180]){rr(X-2,120,4,F-120,INK);x.fillStyle='#ffffff55';x.beginPath();x.moveTo(X+14,124);x.lineTo(X+80,F);x.lineTo(X-46,F);x.fill();rr(X-2,118,28,5,INK)}
+ {const X=640;rr(X-46,F-92,92,92,INK);rr(X-54,F-98,108,9,RED);rr(X-34,F-72,68,32,'#c3c8ca');x.fillStyle='#fff';x.font='15px Neucha,cursive';x.textAlign='center';x.fillText('мороженое',X,F-22)}
+ {const X=1150;rr(X-30,F-100,60,100,INK);rr(X-23,F-90,46,80,'#a9b1b6');rr(X-4,F-66,12,18,INK)}
+ {const X=1690;rr(X-56,F-92,112,7,INK);rr(X-52,F-88,5,88,INK);rr(X+47,F-88,5,88,INK);rr(X-47,F-85,94,56,'#dfe6ea88');rr(X-34,F-20,68,5,INK)}
+ rr(2330,120,330,F-120,'#3a3d40');x.fillStyle=INK;x.beginPath();x.moveTo(2312,122);x.lineTo(2495,66);x.lineTo(2678,122);x.fill();x.fillStyle='#eceeed';x.font='500 27px Oswald,sans-serif';x.textAlign='center';x.fillText('В О К   А Л',2495,164);
+ x.fillStyle='#fff';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(2495,101,17,0,7);x.fill();x.stroke();for(const[a,l]of[[(6+40/60)/12,8],[40/60,12]]){const r=a*6.283-1.571;x.beginPath();x.moveTo(2495,101);x.lineTo(2495+Math.cos(r)*l,101+Math.sin(r)*l);x.stroke()}
+ for(const X of[2360,2575]){rr(X,190,54,70,'#55585b');x.save();x.translate(X+27,225);for(const a of[.5,-.5]){x.save();x.rotate(a);rr(-38,-5,76,10,'#8d9396');x.restore()}x.restore()}rr(2466,212,58,88,'#55585b');rr(2456,236,78,10,'#8d9396');rr(2456,262,78,10,'#8d9396');
+ x.strokeStyle='#55585b';x.lineWidth=3;x.beginPath();x.moveTo(2780,F-8);x.lineTo(2990,F-8);x.moveTo(2800,F-2);x.lineTo(2990,F-2);x.stroke();
+ const bx=BX+4;rr(bx-44,F-34,88,4,INK);rr(bx-44,F-22,88,5,INK);rr(bx-38,F-36,5,36,INK);rr(bx+33,F-36,5,36,INK);
+ x.fillStyle='#fff';x.beginPath();x.moveTo(-60,F);for(let X=-60;X<=3000;X+=20)x.lineTo(X,F-5-Math.sin(X*.021)*2);x.lineTo(3000,F);x.fill();
+ if(w.ph<3||1){x.fillStyle='#aab2b7';for(let X=230;X<2620;X+=26){x.fillRect(X,F-4,8,2);if(X%4<2)x.fillRect(X+13,F-2,8,2)}}
+ for(const q of DRIFT){const h=w.ph===1?30:9;x.fillStyle='#fff';x.strokeStyle='#8d9396';x.lineWidth=1.2;x.beginPath();x.moveTo(q-46,F);x.quadraticCurveTo(q-24,F-h*1.05,q,F-h);x.quadraticCurveTo(q+24,F-h*1.05,q+46,F);x.fill();x.stroke()}
+ x.fillStyle='#55585b';for(const[a]of w.feet)x.fillRect(a-5,F-3,9,2.4);
+ if(w.ph===3&&Math.abs(w.gx-p.x)<66){x.strokeStyle=INK;x.lineWidth=3.5;x.beginPath();x.moveTo(p.x+3,F-27);x.quadraticCurveTo((p.x+w.gx)/2,F-12,w.gx-6,F-19);x.stroke()}
+ if(w.her){standing(p.x,p.y,p.face,p.step*3.14,Math.abs(p.vx)>20);rr(p.x-p.face*13-6,p.y-20,12,14,RED);x.restore();w30-=w.gust*9;flakes(90+(w.gust*70|0),w.gust);x.restore();return}
+ if(w.ph<3)kid(w.gx,F,-1,0,false,w.mit,true);else kid(w.gx,F,w.gf,w.gs,w.mv,w.mit,false);
+ man(p.x,p.y,p.face,p.step,Math.abs(p.vx)>20,0);
+ if(w.ph<2)caseArt(p.x+p.face*15,p.y-3);
+ else if(w.ph===2){const X=BX-157;rr(X-24,F-13,48,13,INK);rr(X-24,F-34,48,20,INK);rr(X-20,F-30,40,14,'#8d9396');for(let i=0;i<3;i++)if(w.gone!==i&&!(w.mit&&i===2)){const[a,b]=goodAt(i),q=grab?.it===i;if(!q){x.fillStyle='#ffffffcc';x.beginPath();x.arc(a,b,23,0,7);x.fill()}icon(GOODS[i],q?grab.cx+c:a,q?grab.cy:b)}}
+ if(w.wait>0&&w.ph===2){x.fillStyle='#fff';x.beginPath();x.moveTo(2200,F);for(let X=2200;X<=3000;X+=20)x.lineTo(X,F-5-w.wait*(17+Math.sin(X*.03)*3));x.lineTo(3000,F);x.fill()}
+ x.restore();w30+=w.gust*9;flakes(90+(w.gust*70|0),w.gust);if(w.dk){x.fillStyle=INK;x.globalAlpha=w.dk*.94;x.fillRect(30,40,740,F-40);x.globalAlpha=1}x.restore()}
+function caseArt(X,Y){rr(X-11,Y-17,22,17,INK);rr(X-8,Y-13,16,2,RED);x.strokeStyle=INK;x.lineWidth=2.5;x.strokeRect(X-4,Y-21,8,5)}
+function hallway(w){rr(30,40,740,F-40,WALL);x.globalAlpha=.07;x.fillStyle=INK;for(let i=60;i<770;i+=38)x.fillRect(i,40,1.5,F-52);x.globalAlpha=1;rr(30,F-12,740,2,'#a9adae');mdoor(725,false);
+ for(const[X,c]of[[560,INK],[600,'#8d9396']]){rr(X-2,150,4,10,INK);x.fillStyle=c;x.beginPath();x.moveTo(X-8,160);x.lineTo(X+8,160);x.lineTo(X+15,232);x.lineTo(X-15,232);x.fill()}rr(540,148,80,4,INK);
+ rr(140,F-74,54,74,INK);rr(146,F-68,42,68,'#fff');
+ const M={x:290,y:62,w:180,h:160};rr(M.x-7,M.y-7,M.w+14,M.h+14,INK);rr(M.x,M.y,M.w,M.h,'#dfe6ea');x.save();x.beginPath();x.rect(M.x,M.y,M.w,M.h);x.clip();
+ const k=2,a=p.x-6,b=a+74+(w.gx-p.x-36)*1.5;oldMan(a,M.y+M.h+16,k);lady(b,M.y+M.h+16,-1,true,k);x.restore();
+ x.strokeStyle='#ffffffaa';x.lineWidth=5;x.beginPath();x.moveTo(M.x+14,M.y+52);x.lineTo(M.x+52,M.y+12);x.stroke();
+ x.strokeStyle=INK;x.lineWidth=3.5;x.beginPath();x.moveTo(p.x+3,F-27);x.quadraticCurveTo((p.x+w.gx)/2,F-12,w.gx-6,F-19);x.stroke();
+ kid(w.gx,F,w.gf,w.gs,w.mv,1,false);man(p.x,p.y,p.face,p.step,Math.abs(p.vx)>20,0)}
+function glass(w){rr(30,40,740,F-40,INK);rr(44,52,712,F-52,'#dfe6ea');const g=x.createRadialGradient(400,190,30,400,190,390);g.addColorStop(0,'#fff');g.addColorStop(1,'#a9b1b6');x.fillStyle=g;x.fillRect(44,52,712,F-52);
+ x.save();x.beginPath();x.rect(44,52,712,F-52);x.clip();const k=3.1,Y=F+14;if(w.adult){lady(468,Y,-1,!w.bare,k);if(!w.bare){x.strokeStyle=INK;x.lineWidth=11;x.lineCap='round';x.beginPath();x.moveTo(350,Y-84);x.quadraticCurveTo(398,Y-44,432,Y-54);x.stroke()}
+  x.globalAlpha=Math.max(0,1-(t-w.adult)/1.8);x.fillStyle=g;x.fillRect(345,52,255,F-52);x.globalAlpha=1}oldMan(340,Y,k);x.lineCap='butt';
+ x.strokeStyle='#ffffffcc';x.lineWidth=10;x.beginPath();x.moveTo(80,170);x.lineTo(180,66);x.moveTo(84,205);x.lineTo(118,170);x.stroke();x.restore()}
+function street(){const w=s2.w;rr(0,0,W,H,INK);if(w.ph===0){corridor();man(p.x,p.y,p.face,p.step,Math.abs(p.vx)>20,0);caseArt(p.x+p.face*15,p.y-3)}else if(w.ph<4)outside(w);else if(w.ph===5||mode==='bench')glass(w);else hallway(w);
+ x.font='500 24px Oswald,sans-serif';x.textAlign='left';x.fillStyle=w.ph===0||w.ph===4||w.ph===5?INK:'#fff';if(w.ph<4||w.ph===4&&mode!=='bench')x.fillText('День 30',52,78);
+ const f=Math.max(w.fade,w.out);if(f>0){x.globalAlpha=Math.min(1,f);rr(30,40,740,F-40,INK);x.globalAlpha=1}}
+const recs=()=>{try{return JSON.parse(localStorage.getItem('pts-rec')||'{}')}catch{return{}}};
+let CUTS={};
+function cuts(n){if(CUTS[n]===undefined){const q=recs()[n];CUTS[n]=q?q.path.filter(a=>!a[0]).length:0}return CUTS[n]}
+function smooth(l,fwd){let o=l;if(fwd){o=[];let m=0,st=n=>{for(let i=0;i<12;i++)o.push(n)},did=false;for(const v of l)if(v>m){m=v;o.push(v);if(!did&&v>343){did=true;st(v)}}}o=o.slice();for(let v=o[o.length-1]+11;v<733;v+=11)o.push(v);return o}
+function route(n,ok){const q=recs()[n],L=[[]];if(q)for(const[a,,,k]of q.path){if(!a){L.push([]);continue}for(let i=0;i<Math.min(k,10);i++)L[L.length-1].push(a)}
+ for(const l of L.reverse())if(l.length>30&&l.length<1600&&l[l.length-1]>690&&l[0]<120&&ok(l))return smooth(l,n===5||l.length>260);
+ const o=[],go=(a,b)=>{for(let v=a;v<b;v+=11)o.push(v)};go(75,350);for(let i=0;i<14;i++)o.push(350);go(350,722);return o}
+const SH=[492,522,552];
+function her0(n){CUTS={};const h={n,t:0,i:0,ex:75,ef:1,es:0,em:false,act:0,x0:690,f0:-1,fail:0,open:false,x:0};
+ if(n===1){h.path=route(1,l=>l.some(v=>Math.abs(v-350)<8));const a=h.path.findIndex(v=>Math.abs(v-350)<8),b=h.path.findIndex((v,i)=>i>a&&v>478);h.on=a;h.rate=Math.min(10,Math.max(4,b/7));h.sh=[0,0,0];h.stove=0;h.burn=0}
+ if(n===3){h.x0=140;h.f0=1;h.taps=[];h.go=75;h.cyc=0;h.waves=[]}
+ if(n===4){h.x0=2220;h.w={ph:1,her:1,cam:1820,fade:0,gust:0,gt:2,gx:-999,feet:[],mit:0,wait:0,dk:0,fd:0}}
+ if(n===5){h.path=route(5,()=>true);h.x0=125;h.f0=1;h.fear=0;h.ob=[[430,0],[590,0]]}
+ if(n===6){const c=recs()[6]?.chair||346;h.cx=Math.max(250,Math.min(430,c));h.a=0;h.v=0;h.up=0;h.held=0;h.x0=700}
+ if(n===7){h.x0=330;h.m=8*60+10;h.look=0;h.lt=0;h.ex=560;h.ef=1;h.spd=0;h.ok=0;h.seen=0}
+ if(n===9){h.w9=[];h.x0=330;h.put=0;h.ex=75}
+ return h}
+function miss(msg){const h=s2.h;if(h.fail)return;h.fail=1.1;h.msg=msg;die()}
+function stepTo(X,v,dt){const h=s2.h,q=X-h.ex;h.em=Math.abs(q)>1.5;if(h.em){h.ex+=Math.sign(q)*Math.min(Math.abs(q),v*dt);h.ef=Math.sign(q);h.es+=v*dt/24}return!h.em}
+function along(rate,dt){const h=s2.h,P=h.path,o=h.ex;h.i=Math.min(P.length-1,h.i+rate*dt);const a=Math.floor(h.i);h.ex=P[a]+((P[a+1]??P[a])-P[a])*(h.i-a);const q=h.ex-o;h.em=Math.abs(q)>.05;if(h.em){h.ef=Math.sign(q);h.es+=Math.abs(q)/24}}
+function finish(){key.a=0;mark('her');toBench()}
+function her(n,dt){const h=s2.h;if(h.fail){if((h.fail-=dt)<=0){const m=h.msg,k=hintN;fresh();s2.h.said=1;hintN=k;say(m,3.5)}return}
+ h.t+=dt;const act=buf>0;if(n!==4)buf=0;const dir=(n===6&&h.held||n===9&&h.put)?0:key.r-key.l;
+ if(n!==4){p.vx+=(dir*(n===5?140:210)-p.vx)*Math.min(1,dt*18);if(dir)p.face=dir;p.x=Math.max(46,Math.min(752,p.x+p.vx*dt));p.step+=Math.abs(p.vx)*dt/24;p.y=F}
+ h.act=Math.max(0,h.act-dt);const near=(X,r=26)=>Math.abs(p.x-X)<r;
+ if(n===1){
+  if(h.t>2.5&&!(h.ex>708&&(!h.open||h.stove===1)))along(h.rate,dt);else h.em=false;
+  if(!h.stove&&h.i>=h.on){h.stove=1;tone(120,.6,.12,'sawtooth',90);say('Он включил плиту.',2.5)}
+  if(h.stove===1&&(h.burn+=dt)>9)return miss('Пахнет газом. Плиту нельзя забывать.');
+  for(let i=0;i<3;i++)if(!h.sh[i]&&Math.abs(h.ex-SH[i])<9&&h.i>h.on)return miss('Он порезался. Ещё один пластырь.');
+  if(act){let i=SH.findIndex((X,k)=>!h.sh[k]&&near(X,20));if(i>=0){h.sh[i]=1;h.act=.3;tone(1500+i*200,.12,.08,'square',900)}
+   else if(near(350,30)&&h.stove===1){if(Math.abs(h.ex-350)<34)say('Он ещё стоит у плиты.',2);else{h.stove=2;h.act=.3;tone(300,.1,.12,'square',150);say('Плита выключена.',2)}}
+   else if(near(720,34)&&!h.open){h.open=true;door()}}
+  if(h.open&&h.stove===2&&h.ex>706)finish()}
+ else if(n===3){const b=h.cyc;h.cyc=(h.cyc+dt)%LEN;for(const k of[1,1.4,2.05])if(b<k&&h.cyc>=k)tone(900,.05,.03,'square',700);
+  for(const w of h.waves)w.t+=dt;h.waves=h.waves.filter(w=>w.t<.7);
+  if(act){knock();h.act=.15;h.waves.push({x:p.x,t:0});if(Math.abs(p.x-h.ex)<230)h.go=Math.max(60,Math.min(722,p.x));else say('Слишком далеко. Он не слышит.',2)}
+  stepTo(h.go,115,dt);if(h.ex>474&&h.ex<568&&h.em&&!lit(h.cyc)){h.dk=(h.dk||0)+dt;if(h.dk>.22)return miss('В темноте он наступил на осколки.')}else h.dk=0;
+  if(h.ex>=706)finish()}
+ else if(n===4){const w=h.w,b=w.gt;w.gt=(w.gt+dt)%5.9;const g=w.gt;if(b<3.4&&g>=3.4)tone(700,.8,.05,'sine',1500);w.gust+=((g>4.2?1:g>3.4?.35:0)-w.gust)*Math.min(1,dt*6);
+  p.vx+=(dir*225-(w.gust>.6?55:0)-p.vx)*Math.min(1,dt*18);if(dir)p.face=dir;coyote=p.g?.09:coyote-dt;buf-=dt;if(buf>0&&coyote>0){p.vy=-520;p.g=false;buf=coyote=0;tone(200,.1,.05,'sine',320)}
+  const ox=p.x;p.vy+=1500*dt;p.x=Math.max(90,Math.min(2500,p.x+p.vx*dt));for(const q of DRIFT){const L=q-30,R=q+30;if(p.y>F-26&&p.x>L&&p.x<R){if(ox<=L)p.x=L;else if(ox>=R)p.x=R}}
+  p.y+=p.vy*dt;p.g=false;let G=F;for(const q of DRIFT)if(Math.abs(p.x-q)<30&&p.y-p.vy*dt<=F-25)G=F-26;if(p.y>=G){p.y=G;p.vy=0;p.g=true}p.step+=Math.abs(p.vx)*dt/24;w.fd+=Math.abs(p.x-ox);if(w.fd>17&&p.g){w.fd=0;w.feet.push([p.x])}
+  w.cam+=(Math.max(0,Math.min(2130,p.x-420))-w.cam)*Math.min(1,dt*5);if(h.t>14)return miss('Он вышел без неё.');if(p.x<118){door();finish()}}
+ else if(n===5){const q=p.x-h.ex,good=q>14&&q<135;if(good&&h.t>1){along(6.4,dt);h.fear=Math.max(0,h.fear-dt)}else{h.em=false;if(h.t>1.5)h.fear+=dt*(q<0?1.4:1)}
+  if(h.fear>.5&&!h.told){h.told=1;say(q>135?'Он остановился. Не видит свет.':'Свет бьёт ему в глаза.',2)}if(good)h.told=0;if(h.fear>3)return miss('Он испугался темноты.');
+  for(const o of h.ob){if(act&&!o[1]&&near(o[0],30)){o[1]=1;h.act=.3;tone(260,.12,.12,'triangle',140)}if(!o[1]&&h.ex>o[0]-14)return miss(o[0]<500?'Он споткнулся о табуретку.':'Он запутался в проводе.')}
+  if(h.i>=h.path.length-1||h.ex>706)finish()}
+ else if(n===6){if(!h.up){if(stepTo(h.cx,88,dt)&&h.t>1){h.up=.01;h.ef=1;say('Он лезет на стул.',2)}}
+  else if(h.up<9.5){if(!h.held&&near(h.cx+26,34)){h.held=1;p.x=h.cx+27;p.vx=0;p.face=-1;say('Она держит стул.',1.6)}h.up+=dt;const T=h.up,k=Math.min(1,.35+T/9);
+   h.v+=(h.a*2.1+(Math.sin(T*1.7)+Math.sin(T*2.9+1)*.7)*1.15*k+(h.held?(key.r-key.l)*5:0))*dt;h.v*=1-dt*.9;h.a+=h.v*dt;if(T>1.5&&Math.floor(T/2.2)!==Math.floor((T-dt)/2.2)){tone(880,.4,.08);h.ring=.3}h.ring=Math.max(0,(h.ring||0)-dt);
+   if(Math.abs(h.a)>1)return miss('Стул качнулся. Она еле успела его поймать.')}
+  else{h.held=0;h.a*=1-Math.min(1,dt*6);h.up+=dt;if(h.up>10.2){if(!h.open){h.open=true;door()}if(stepTo(722,95,dt))finish()}}}
+ else if(n===7){if(h.ok){if(!h.open&&h.t-h.ok>.9){h.open=true;door()}if(h.open&&stepTo(722,120,dt))finish();return}
+  h.lt+=dt;const c=[2.7,3.4,2.3,3][h.look%4];if(h.lt<c){const X=h.look%2?470:620;stepTo(X,60,dt);if(!h.em)h.ef=1;h.st=0}else if(h.lt<c+.7){h.em=false;if(h.st!==1){h.st=1;tone(170,.14,.13,'sawtooth',110);setTimeout(()=>tone(160,.14,.1,'sawtooth',100),190)}}else if(h.lt<c+2.1){h.st=2;h.ef=-1;h.em=false}else{h.lt=0;h.look++}
+  const at=near(250,30);if(key.a&&at){if(h.st===2){h.m-=45;h.spd=0;key.a=0;h.seen++;tone(200,.25,.12,'sawtooth',90);say('Он: Часы идут назад?',2)}else{h.spd=Math.min(115,h.spd+dt*85);const b=Math.floor(h.m/10);h.m+=(h.spd+8)*dt;if(Math.floor(h.m/10)!==b)tone(1200,.02,.03,'square')}}else{if(key.a&&act)say('Часы висят левее.',2);h.spd=0}
+  const D=((h.m-1120)%720+720)%720,off=Math.min(D,720-D);h.still=!key.a&&off<=4?(h.still||0)+dt:0;if(h.still>.6){h.m=1120;h.ok=h.t;h.ef=-1;h.em=false;knock();say('Он: Восемнадцать сорок. Пора.',2.5)}}
+ else if(n===9){if(h.put){h.em=false;if(h.t-h.put>1.2&&h.ex<196)stepTo(200,60,dt);else if(h.t-h.put>4.2){if(!h.rd){h.rd=1;h.ef=1;say('Он читает. Очень долго.',3)}if(h.t-h.put>7.6){if(!h.open){h.open=true;door()}if(stepTo(722,70,dt))finish()}}}
+  else if(h.no&&(h.no-=dt)<=0){h.no=0;h.w9=[]}}}
+const WORDS=[['Вера',208,197],['Веры',303,197],['скоро',398,197],['приедет',493,197],['больше',255,234],['нет',350,234],['дома',445,234]];
+const NOTE9={'Вера скоро приедет':'Он прождёт до ночи. Она так уже писала.','Веры больше нет':1,'Веры нет дома':'Он пойдёт её искать.','Вера больше приедет':'Рука не слушается.'};
+function grabH(X,Y){const h=s2.h;if(h.n!==9||h.put||h.no)return false;for(const[w,a,b]of WORDS)if(Math.abs(X-a)<44&&Math.abs(Y-b)<19){const i=h.w9.indexOf(w);if(i>=0)h.w9.splice(i,1);else h.w9.push(w);tone(500+h.w9.length*60,.05,.06,'triangle');
+  if(h.w9.length===3){const m=NOTE9[h.w9.join(' ')];if(m===1){h.put=h.t;p.vx=0;mark('note9');tone(110,1.8,.16,'sine',82);say('В.',1.5)}else{h.no=1.6;tone(900,.25,.06,'sawtooth',250);say(m||'Не так. Она зачёркивает.',2.6)}}return true}return false}
+function elder(X,Y,f,st,mv,pl,sit){x.save();x.translate(X,Y);x.scale(f,1);if(!sit){x.strokeStyle=INK;x.lineWidth=3;x.lineCap='round';const q=mv?Math.sin(st*3.14)*3:0;x.beginPath();x.moveTo(17+q,0);x.lineTo(14,-25);x.lineTo(7,-27);x.stroke()}x.save();if(!sit)x.rotate(.13);man(0,0,1,st,mv,sit,INK,true);
+ x.fillStyle='#fff';x.strokeStyle=INK;x.lineWidth=1;x.beginPath();x.moveTo(7,-37);x.quadraticCurveTo(9,-27,2,-30);x.lineTo(1,-34);x.fill();x.stroke();for(let i=0;i<Math.min(pl||0,6);i++){x.save();x.translate(-5+i%3*5,-26+(i>2?8:0));x.rotate(i%2?.5:-.5);rr(-3,-1.3,6,2.6,'#fff');x.restore()}x.restore();x.restore()}
+function herSelf(){const mv=Math.abs(p.vx)>20;standing(p.x,p.y,p.face,p.step*3.14,mv);if(s2.h.act){x.strokeStyle=INK;x.lineWidth=4;x.beginPath();x.moveTo(p.x+p.face*3,F-29);x.lineTo(p.x+p.face*16,F-22);x.stroke()}}
+function flat(c=WALL,noClock){rr(0,0,W,H,INK);rr(30,40,740,F-40,c);x.fillStyle='#11121409';for(let i=0;i<10;i++)for(let j=0;j<4;j++){x.beginPath();x.arc(70+i*74+(j%2)*37,96+j*48,7,0,7);x.fill()}rr(30,F-12,740,2,'#11121455');
+ rr(560,78,92,84,INK);rr(565,83,82,74,'#6f7a84');x.fillStyle='#fff';for(let i=0;i<22;i++)x.fillRect(566+(i*37+Math.sin(t+i)*5+80)%79,84+(i*i*13+t*(9+i%5*3))%70,2,2);rr(604,80,4,80,INK);rr(562,118,88,4,INK);x.fillStyle='#8d9396';for(const X of[548,648]){x.beginPath();x.moveTo(X,72);x.lineTo(X+16,72);x.lineTo(X+(X<600?10:20),176);x.lineTo(X-4,176);x.fill()}
+ if(!noClock)clock7(250,114,21,s2.h.n===7?s2.h.m:1120)}
+function clock7(X,Y,R,m){x.fillStyle='#fff';x.strokeStyle=INK;x.lineWidth=4;x.beginPath();x.arc(X,Y,R,0,7);x.fill();x.stroke();x.lineWidth=3;for(const[a,l,c]of[[m/720,.45,INK],[m%60/60,.72,RED]]){const q=a*6.283-1.571;x.strokeStyle=c;x.beginPath();x.moveTo(X,Y);x.lineTo(X+Math.cos(q)*R*l,Y+Math.sin(q)*R*l);x.stroke()}}
+function flatDoor(o){rr(696,F-74,54,74,INK);rr(701,F-69,44,69,o?'#fff':'#3a3d40');if(!o){x.fillStyle=RED;x.beginPath();x.arc(708,F-32,3,0,7);x.fill()}}
+function ring(X,Y){x.strokeStyle=RED;x.lineWidth=2.5;x.globalAlpha=.55+Math.sin(t*6)*.35;x.beginPath();x.arc(X,Y,12,0,7);x.stroke();x.globalAlpha=1}
+function shards(X){x.fillStyle=INK;for(const[a,b,k]of[[-9,0,6],[-2,0,9],[6,0,5]]){x.beginPath();x.moveTo(X+a-4,F);x.lineTo(X+a,F-k);x.lineTo(X+a+5,F);x.fill()}x.strokeStyle=RED;x.lineWidth=1.5;x.beginPath();x.moveTo(X-6,F-2);x.lineTo(X+5,F-3);x.stroke()}
+function herView(){const h=s2.h,n=h.n,pl=cuts(n),E=()=>elder(h.ex,F,h.ef,h.es,h.em,pl);
+ if(n===4){rr(0,0,W,H,INK);outside(h.w);const X=602,Y=92;rr(X-3,Y-3,150,86,INK);rr(X,Y,144,80,WALL);rr(X+110,Y+34,24,46,INK);x.save();x.beginPath();x.rect(X,Y,144,80);x.clip();x.save();x.translate(X+72,Y+80);elder(0,0,1,0,0,pl);x.restore();x.restore();rr(X,Y+80,144*Math.max(0,1-h.t/14),5,RED);herTop('#fff');return}
+ if(n===3){const on=lit(h.cyc),c=on?WALL:'#8b9194',U=190;rr(0,0,W,H,INK);rr(30,40,740,U-40,c);rr(30,U+9,740,F-U-9,'#a9adae');
+  if(on){x.fillStyle='#ffffffbb';x.beginPath();x.moveTo(515,66);x.lineTo(610,U);x.lineTo(420,U);x.fill()}rr(514,40,2,24,INK);x.fillStyle=INK;x.beginPath();x.moveTo(500,72);x.lineTo(530,72);x.lineTo(521,60);x.lineTo(509,60);x.fill();x.fillStyle=on?'#fff':'#55585b';x.beginPath();x.arc(515,74,5,0,3.15);x.fill();
+  x.save();x.translate(0,U-F);for(const X of SH)shards(X);flatDoor(h.ex>640);E();x.restore();for(const w of h.waves){x.strokeStyle=RED;x.lineWidth=2.5;x.globalAlpha=1-w.t/.7;x.beginPath();x.arc(w.x,U+6,8+w.t*70,3.5,5.93);x.stroke();x.globalAlpha=1}
+  if(Math.abs(p.x-h.ex)<230){x.strokeStyle='#11121433';x.lineWidth=2;x.setLineDash([4,6]);x.beginPath();x.moveTo(p.x,U+12);x.lineTo(p.x,F-56);x.stroke();x.setLineDash([])}herSelf();herTop(INK);return vig(h)}
+ flat(n===5?'#a9adae':WALL,n===7);
+ if(n===1){rr(302,F-60,96,60,INK);rr(296,F-65,108,6,INK);rr(312,F-44,76,34,'#3a3d40');rr(338,F-56,24,5,h.stove===1?RED:'#8d9396');if(h.stove===1){x.fillStyle=RED;for(const k of[-14,0,14]){x.beginPath();x.moveTo(350+k-5,F-65);x.quadraticCurveTo(350+k,F-80-Math.sin(t*13+k)*3,350+k+5,F-65);x.fill()}x.fillStyle='#55585b';x.globalAlpha=Math.min(.45,h.burn/18);x.fillRect(30,40,740,F-40);x.globalAlpha=1}
+  SH.forEach((X,i)=>{if(!h.sh[i]){shards(X);ring(X,F-10)}});if(h.stove===1&&Math.abs(h.ex-350)>34)ring(350,F-54);flatDoor(h.open);if(!h.open)ring(720,F-36);if(h.t<2.5){x.fillStyle=INK;x.font='20px Neucha,cursive';x.textAlign='left';x.fillText('z z',h.ex+12,F-58-(t*8%10))}}
+ if(n===5){if(!h.ob[0][1]){rr(414,F-22,32,4,INK);rr(417,F-20,4,20,INK);rr(439,F-20,4,20,INK);ring(430,F-34)}if(!h.ob[1][1]){x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(560,F-1);x.bezierCurveTo(575,F-16,590,F+4,604,F-10);x.lineTo(622,F-1);x.stroke();ring(590,F-20)}flatDoor(false)}
+ if(n===6){const X=h.cx;flatDoor(h.open);x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.moveTo(X,40);x.lineTo(X,152);x.stroke();rr(X-13,150,26,4,INK);rr(X-10,154,20,h.ring?4:8,RED);x.save();x.translate(X,F);x.rotate(h.a*.24);x.translate(-X,-F);if(h.up){drawChair(X);if(h.up<9.8)elder(X,F-CH.h,1,0,0,pl)}else drawChair(X);x.restore();if(!h.up)E();else if(h.up>=9.8)E();if(h.up&&!h.held&&h.up<9.5)ring(X+27,F-20);
+  if(h.held){const q=Math.max(-1,Math.min(1,h.a));rr(X+48,205,124,5,'#8d9396');rr(X+107+q*58,199,6,17,Math.abs(q)>.6?RED:INK)}}
+ if(n===7){flatDoor(h.open);clock7(250,140,44,h.m);if(!h.ok&&Math.abs(p.x-250)>30)ring(250,F-20);if(h.st===1){x.fillStyle=RED;x.font='24px Neucha,cursive';x.textAlign='center';x.fillText('кхм',h.ex,F-62)}if(h.st===2&&!h.ok){x.fillStyle='#d6243a22';x.beginPath();x.moveTo(h.ex-5,F-40);x.lineTo(200,90);x.lineTo(200,F);x.fill()}E()}
+ if(n===9){flatDoor(h.open);rr(195,F-44,310,5,INK);rr(203,F-40,5,40,INK);rr(492,F-40,5,40,INK);const pa=h.put?Math.min(1,(h.t-h.put)/1):0,X=350+(148-350)*pa,Y=150+(168-150)*pa,k=1-pa*.42;x.save();x.translate(X,Y);x.scale(k,k);rr(-130,-26,260,52,'#fff');x.strokeStyle='#11121466';x.lineWidth=1;x.strokeRect(-130,-26,260,52);x.fillStyle=INK;x.font='34px Neucha,cursive';x.textAlign='center';x.fillText(h.w9.join(' ')+(h.put?'.':''),0,10);if(h.no&&h.w9.length>2){x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(-105,4);x.lineTo(105,-3);x.stroke()}x.restore();
+  if(!h.put){x.font='23px Neucha,cursive';x.textAlign='center';for(const[w,a,b]of WORDS){const on=h.w9.includes(w);rr(a-43,b-17,86,34,on?'#c3c8ca':'#fff');x.strokeStyle=INK;x.lineWidth=1.5;x.strokeRect(a-43,b-17,86,34);x.fillStyle=INK;x.fillText(w,a,b+7)}}E();if(!h.put){standing(560,F,-1,0,0)}else if(h.t-h.put<5)standing(560+Math.min(150,Math.max(0,h.t-h.put-1)*60),F,1,h.t*8,h.t-h.put>1);herTop(INK);return vig(h)}
+ if(n!==6&&n!==7&&n!==9)E();herSelf();
+ if(n===5){const g=x.createRadialGradient(p.x-22,F-36,20,p.x-22,F-36,150);g.addColorStop(0,'#11121400');g.addColorStop(.62,'#11121466');g.addColorStop(1,'#111214f4');x.fillStyle=g;x.fillRect(30,40,740,F-40);x.fillStyle='#fff';x.beginPath();x.arc(p.x-14,F-24,4,0,7);x.fill();if(h.fear>.2){x.fillStyle=RED;x.globalAlpha=Math.min(1,h.fear/2);x.font='26px Neucha,cursive';x.textAlign='center';x.fillText('?',h.ex,F-62);x.globalAlpha=1}herTop('#fff');return vig(h)}
+ herTop(INK);vig(h)}
+function herTop(c){x.font='500 24px Oswald,sans-serif';x.textAlign='left';x.fillStyle=c;x.fillText('День '+s2.h.n,52,78);x.font='19px Neucha,cursive';x.fillText('Она',142,77)}
+function vig(h){if(h.fail){x.fillStyle=RED;x.globalAlpha=.3*Math.min(1,h.fail);x.fillRect(30,40,740,F-40);x.globalAlpha=1}}
+let grab=null;
+function hitNote(X,Y){return notes.find(n=>!n.off&&X>n.x-6&&X<n.x+n.w+6&&Y>n.y-26&&Y<n.y+24)}
+function grabAt(X,Y){if(mode!=='play')return false;const d=DAYS[day];if(d.her)return grabH(X,Y);if(d.walk)return grabW(X,Y);if(grab3(d,X,Y))return true;if(d.more&&s2.ext<240&&X>95){grab={X,Y,scroll:1};return true}if(d.mirror&&!cloth&&X>MR.x-10&&X<MR.x+MR.w+10&&Y>MR.y-14&&Y<MR.y+MR.h+24){sway=.6;grab={X,Y,cloth:1};return true}
+ if(d.sleep&&keyS()===1&&!keyDrop&&X>125&&X<195&&Y>186&&Y<225){dropKey();return true}
+ const n=hitNote(X,Y);if(!n)return false;n.shake=.4;grab={X,Y,n};return !!(d.final||d.sleep)}
+function dropKey(n){if(keyDrop)return;if(n)n.off=true;keyDrop=130;mark('note');tone(1500,.25,.08);say('Ключ упал на пол. Подбери его.',4)}
+function dragTo(X,Y){if(grab&&drag3(X,Y))return;if(grab?.scroll){s2.ext=Math.max(0,Math.min(239,grab.X-X));return}if(!grab||Math.hypot(X-grab.X,Y-grab.Y)<28)return;const d=DAYS[day],g=grab;grab=null;
+ if(g.cloth){cloth=1;mark('cloth');tone(300,.4,.08,'triangle',120);return}
+ if(d.sleep&&keyS()===1)dropKey(g.n)
+ else if(d.final&&!torn){g.n.off=true;tone(260,.2,.1,'sawtooth',120);if(g.n===notes[3]){torn=true;idle=0;mark('note')}else setTimeout(()=>{if(g.n.off&&!torn){g.n.off=false;g.n.dy=g.n.vy=0;g.n.shake=.5;knock();if(mode==='play')say('Записка снова на месте.',2.5)}},900)}}
+let CHO={};try{CHO=JSON.parse(localStorage.getItem('pts-choice')||'{}')}catch{}
+function choose(k,v){if(CHO[k]===v)return;CHO[k]=v;try{localStorage.setItem('pts-choice',JSON.stringify(CHO))}catch{}}
+function lines(){const L=DAYS[day].talk,c=CHO,hr=DAYS[day].her;
+ if(hr===1){const q=L.slice(),n=cuts(1);q[3]=c.d1===1?'т|Занято. Я держу его для Веры.':c.d1===-1?'-|Он молчит. Она садится на самый край.':'т|Садитесь. Вдвоём теплее.';if(n)q.push('-|«Пластырей: '+n+'».');return q}
+ if(hr===4&&c.d4===0){const q=L.slice();q.splice(3,0,'-|Он угощает её конфетой. Она спрячет её в карман и съест дома, одна.');return q}
+ if(hr===9){const q=L.slice();q[0]=c.wait9?'-|Он сидит на скамейке один. Долго.':'-|Он садится на скамейку. И почти сразу уходит обратно.';return q}
+ if(day===4&&c.d4===0)return['о|Я съела вашу конфету. Простите.','т|Ничего. Я куплю ей ещё.',...L];
+ if(day===9&&c.wait9)return['о|Вчера вы долго сидели один. Я слышала.',...L];if(day===13&&c.sleep13)return['о|Спасибо, что не разбудили.',...L];
+ if(day===17&&c.d17===0)return['о|Вчера вы отозвались. Спасибо.',...L];
+ if(day===20&&!c.eat21)return['-|Она спит за столом. Ты уходишь один.','-|На скамейке холодно.','-|Поезда нет.'];
+ if(day===23&&c.out24==='window')return['-|Под окном мягкий снег. Ты цел.','-|Наверху открывается дверь, которую ты не проверил.','-|«Там же было открыто», говорит она пустой комнате.'];return L}
+let conv=[],cur=['','',''],typed=0,typeN=0,pause=0,askT=0;
+const askNow=()=>conv[line]&&conv[line].q;
+function plain(txt){return txt.replace(/[\[\]]/g,'')}
+function paint(){const e=$('say'),q=cur[1].split(/[\[\]]/);let n=typed;e.replaceChildren(...q.map((w,i)=>{const v=w.slice(0,n);n=Math.max(0,n-w.length);if(i%2){const k=document.createElement('i');k.textContent=v;if(v.length===w.length)k.className='lost';return k}return document.createTextNode(v)}))}
+function speak(){const it=conv[line];lineT=t;$('ask').hidden=true;if(!it)return say('');if(it.act){s2.w.adult=t;tone(196,1.6,.09,'sine',147);conv.splice(line,1);return speak()}if(s2.w&&/bare$/.test(it))s2.w.bare=true;
+ if(it.q){askT=t;$('ask').hidden=false;$('ask').innerHTML=it.a.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('')+'<span>или промолчи</span>';return}
+ cur=it.split('|');typed=0;pause=0;typeN=plain(cur[1]).length;const e=$('say'),him=cur[0]==='т',her=cur[0]==='о'||cur[0]==='д',wk=s2.w;say(plain(cur[1])+(day===0&&line===0?'':''),1e9);
+ if(him||her){e.className=him?'him':'her';const b=cv.getBoundingClientRect(),k=b.width/W,w=Math.ceil(e.getBoundingClientRect().width)+1,h=e.offsetHeight,hx=b.left+(wk?wk.ph===4?him?325:485:(him?p.x:wk.gx)-wk.cam:him?354:400+sitX()*1.9)*k,lx=Math.max(8,Math.min(innerWidth-w-8,hx-w*(him?.8:.2)));
+  e.style.cssText=`left:${lx}px;top:${Math.max(56,b.top+(wk?wk.ph===4?136:236:196)*k-h)}px;width:${w}px;height:${h}px;--tail:${Math.max(16,Math.min(w-26,hx-lx))}px`}
+ paint();if(cur[2]==='knock'){knock();setTimeout(knock,350);setTimeout(knock,1100)}}
+function typeTick(dt){if(askNow()){if(t-askT>9)answer(-1);return}if(typed>=typeN)return;if((pause-=dt)>0)return;typed++;const c=plain(cur[1])[typed-1];pause=c==='…'?.45:/[.?!]/.test(c)?.22:c===','?.12:.03;
+ if(/[а-яё]/i.test(c)&&typed%3===1&&cur[0]!=='-')tone(cur[0]==='т'?125+typed*7%30:cur[0]==='д'?340+typed*13%60:235+typed*11%50,.06,.05,'triangle');paint()}
+function answer(i){const it=conv[line];choose(it.q,i);tone(330,.08,.05);conv.splice(line,1,...(i<0?it.s:it.a[i][1]));speak()}
+const SIT=[43,40,38,36,34,32,31,29,29,28,27,26,22,25,26,42,40,38,36,34,30,30,25,28,28,27,30],sitX=()=>SIT[day]||28;
+let lineT=0;
+function benchTick(){if(day===8&&!CHO.wait9&&t-benchT>12){choose('wait9',1);knock();say('За дверью кто-то остановился. Постоял. И ушёл.',1e9)}
+ if(cur[2]==='wait'&&!woke&&t-lineT>10){woke=true;choose('sleep13',1);cur=['-','Она проснулась сама. За окном светает.','done'];typed=0;typeN=plain(cur[1]).length;paint()}}
+let woke=false,page=false;
+function talk(){conv=lines().slice();speak()}
+function knocks(){setTimeout(knock,300);setTimeout(knock,650);setTimeout(knock,1400)}
+function next(){if(!DAYS[day].talk.length&&t-benchT<1.5)return;if(askNow())return;if(conv[line]&&typed<typeN){typed=typeN;paint();return}if(++line<conv.length)return speak();$('ask').hidden=true;cur=['','',''];if(s2.w){mode='play';say('');ui();return s2.w.after()}if(!alone()&&day<15&&day!==8&&day!==12)knocks();if(day===8&&!CHO.wait9)choose('wait9',0);if(day===12&&!woke)choose('sleep13',0);if(day===14)choose('page15',page?'torn':'kept');say('');hintN=0;if(day<LAST){day++;store.set(day);fresh();ui()}else{day=H0;store.set(day);mode='end';$('txt').textContent='Дальше её дни становятся труднее. Они ещё не готовы.';ui()}}
+function rr(a,b,w,h,c){x.fillStyle=c;x.fillRect(a,b,w,h)}
+function hatAt(X,Y,c=INK){x.fillStyle=c;x.beginPath();x.ellipse(X,Y,12,2.6,0,0,7);x.fill();x.fillRect(X-7,Y-8,14,8)}
+function man(X,Y,face,st,mv,sit,c=INK,hatOn=true){x.save();x.translate(X,Y);x.scale(face,1);x.fillStyle=x.strokeStyle=c;x.lineCap='round';x.lineWidth=5;
+ const s=mv?Math.sin(st*3.14)*9:3;x.beginPath();if(sit){x.moveTo(-3,-16);x.lineTo(11,-16);x.lineTo(12,sit===2?12:-2)}else{x.moveTo(0,-14);x.lineTo(s,-2);x.moveTo(0,-14);x.lineTo(-s,-2)}x.stroke();
+ x.beginPath();x.moveTo(-6,-32);x.quadraticCurveTo(0,-37,6,-32);x.lineTo(10,-11);x.lineTo(-10,-11);x.fill();
+ x.beginPath();x.arc(1,-39,7,0,7);x.fill();if(hatOn)hatAt(1,-43,c);
+ x.fillStyle=c===INK?WALL:INK;x.beginPath();x.arc(4.5,-38,1.5,0,7);x.fill();x.restore()}
+function woman(X,Y,book){x.save();x.translate(X,Y);x.scale(-1,1);x.fillStyle=x.strokeStyle=INK;x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(-3,-16);x.lineTo(11,-16);x.lineTo(12,-2);x.stroke();
+ x.beginPath();x.moveTo(-5,-33);x.lineTo(5,-33);x.lineTo(11,-12);x.lineTo(-10,-12);x.fill();x.beginPath();x.arc(1,-39,7,0,7);x.fill();x.beginPath();x.moveTo(5,-46);x.quadraticCurveTo(-11,-50,-9,-28);x.lineTo(-2,-31);x.fill();x.fillStyle=WALL;x.beginPath();x.arc(4.5,-39,1.5,0,7);x.fill();
+ if(book){x.fillStyle=WALL;x.strokeStyle=INK;x.lineWidth=1.5;x.save();x.translate(12,-25);x.rotate(.3);x.fillRect(-5,-6,11,12);x.strokeRect(-5,-6,11,12);x.restore()}x.restore()}
+function lamp(on){x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.moveTo(450,40);x.lineTo(450,84);x.stroke();if(on){x.fillStyle='#ffffff';x.globalAlpha=.75;x.beginPath();x.moveTo(436,98);x.lineTo(464,98);x.lineTo(640,F);x.lineTo(260,F);x.fill();x.globalAlpha=1}
+ x.fillStyle=INK;x.beginPath();x.moveTo(444,82);x.lineTo(456,82);x.lineTo(472,99);x.lineTo(428,99);x.fill();x.fillStyle=on?'#fff':'#55585b';x.beginPath();x.arc(450,100,7,0,3.15);x.fill()}
+function spikes(a,w,h,c=INK){x.fillStyle=c;const n=Math.round(w/16);for(let i=0;i<n;i++){const X=a+i*w/n;x.beginPath();x.moveTo(X,F+1);x.lineTo(X+w/n*(.4+(i%3)*.1),F-h*(1-(i%3)*.13));x.lineTo(X+w/n,F+1);x.fill()}}
+const MR={x:492,y:92,w:268,h:54};
+function keyArt(X,Y,c){x.strokeStyle=c;x.lineWidth=3;x.beginPath();x.arc(X,Y,5,0,7);x.moveTo(X+5,Y);x.lineTo(X+19,Y);x.lineTo(X+19,Y+5);x.moveTo(X+13,Y);x.lineTo(X+13,Y+4);x.stroke()}
+function mirror(d){const k=MR.w/740,m=hist[0];rr(MR.x-5,MR.y-5,MR.w+10,MR.h+10,INK);rr(MR.x,MR.y,MR.w,MR.h,'#dfe6ea');
+ x.save();x.beginPath();x.rect(MR.x,MR.y,MR.w,MR.h);x.clip();x.translate(MR.x+MR.w,MR.y);x.scale(-k,k);x.translate(-30,-F+MR.h/k-4);rr(30,F,740,12,INK);
+ for(const[a,w]of d.sp)spikes(a,w,28);rr(PLAT.x,PLAT.y,PLAT.w,9,INK);rr(d.btn[0]-14,d.btn[1]-(pressed?5:12),28,pressed?5:12,RED);rr(696,F-74,54,74,INK);rr(702,F-68,42,68,open?'#fff':'#55585b');
+ if(m&&!m[5]){x.save();x.translate(m[0],m[1]);x.scale(m[2]*1.25,1.25);x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(15,0);x.lineTo(13,-24);x.lineTo(6,-24);x.stroke();x.rotate(.2);man(0,0,1,m[3],m[4],0,INK,false);x.restore()}x.restore();
+ if(cloth<400){const y=MR.y-9+cloth,q=Math.sin(t*14)*sway*9;x.fillStyle='#8d9396';x.beginPath();x.moveTo(MR.x-9,y);x.lineTo(MR.x+MR.w+9,y);x.lineTo(MR.x+MR.w+7+q,y+MR.h+22);x.quadraticCurveTo(MR.x+MR.w/2+q,y+MR.h+10,MR.x-7+q,y+MR.h+22);x.fill();x.strokeStyle='#70777a';x.lineWidth=2;for(let i=1;i<9;i++){x.beginPath();x.moveTo(MR.x+i*32,y+2);x.lineTo(MR.x+i*32+q,y+MR.h+12);x.stroke()}}}
+function drawChair(X){rr(X-15,F-CH.h,30,5,INK);rr(X-14,F-CH.h,4,CH.h,INK);rr(X+10,F-CH.h,4,CH.h,INK);rr(X-15,F-66,4,34,INK);rr(X-15,F-62,18,3,INK);rr(X-15,F-52,18,3,INK)}
+function standing(X,Y,face,st,mv){x.save();x.translate(X,Y);x.scale(face,1);x.fillStyle=x.strokeStyle=INK;x.lineWidth=4.5;x.lineCap='round';const s=mv?Math.sin(st)*7:3;x.beginPath();x.moveTo(0,-14);x.lineTo(s,-2);x.moveTo(0,-14);x.lineTo(-s,-2);x.stroke();
+ x.beginPath();x.moveTo(-5,-34);x.lineTo(5,-34);x.lineTo(12,-11);x.lineTo(-12,-11);x.fill();x.beginPath();x.arc(1,-40,7,0,7);x.fill();x.beginPath();x.moveTo(5,-47);x.quadraticCurveTo(-11,-51,-9,-28);x.lineTo(-2,-32);x.fill();x.fillStyle=WALL;x.beginPath();x.arc(4.5,-40,1.5,0,7);x.fill();x.restore()}
+function scrawl(txt,X,Y,left,size=30){x.save();x.font=size+'px Neucha,cursive';const w=x.measureText(txt).width;x.translate(left?X+w/2:X,Y);x.rotate(-.04);if(CHO.page15!=='torn'&&!left){rr(-w/2-12,-size*.85,w+24,size*1.3,'#c3c8ca')}x.fillStyle=RED;x.textAlign='center';x.fillText(txt,0,0);x.restore()}
+function bellArt(X,on){x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.moveTo(X,40);x.lineTo(X,152);x.stroke();rr(X-13,150,26,4,INK);rr(X-10,154,20,on?4:9,RED)}
+function back2(d){const s=s2;
+ if(d.more){rr(770,0,300,H,INK);rr(770,40,240,F-40,WALL);x.globalAlpha=.07;x.fillStyle=INK;for(let i=780;i<1010;i+=38)x.fillRect(i,40,1.5,F-52);x.globalAlpha=1;rr(893,F-74,54,74,INK);rr(898,F-69,44,69,'#fff');rr(820,F-40,26,40,'#8d9396');rr(816,F-44,34,5,INK);
+  x.strokeStyle=RED;x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(702,F-64);x.lineTo(744,F-6);x.moveTo(744,F-64);x.lineTo(702,F-6);x.stroke()}
+ if(d.red&&!(d.photo&&0))scrawl(d.red[0],d.red[1],d.red[2],d.more,d.red[3]||(d.more?34:30));if(d.lie&&CHO.page15!=='torn')scrawl(d.lie,d.bag?112:170,222,false,24);
+ if(d.board){for(let i=0;i<3;i++){rr(714,F-60+i*19,18,12,RED);x.strokeStyle=RED;x.lineWidth=3;x.beginPath();x.arc(723,F-60+i*19,5,3.14,0);x.stroke()}
+  if(s.broken){rr(354,F-1,362,61,'#8b9194');rr(406,F-1,310,6,INK);rr(704,F+8,12,52,'#fff');if(!s.box){rr(560,F+44,26,16,INK);rr(558,F+42,30,4,RED)}else rr(560,F+44,26,16,INK)}
+  else{rr(354,F-1,52,2,'#8b9194');rr(354,F-1+s.hits*2,52,4,'#55585b');rr(357,F-3+s.hits*2,3,3,INK);rr(400,F-3+s.hits*2,3,3,INK)}}
+ if(d.guest)bellArt(d.guest,s.st);
+ if(d.duo){bellArt(d.duo,t-s.bT<.3);for(const[X,a]of[[712,s.aT],[734,s.bT]]){x.fillStyle=t-a<.55||open?RED:'#8d9396';x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.arc(X,212,7,0,7);x.fill();x.stroke()}
+  const q=s.path[Math.floor(s.i)];if(q&&q[0]){x.globalAlpha=.38;man(q[0],q[1],q[2],s.i*.42,true,0);x.globalAlpha=1}}
+ if(d.dinner){rr(d.dinner-34,F-32,68,5,INK);rr(d.dinner-28,F-30,4,30,INK);rr(d.dinner+24,F-30,4,30,INK);rr(d.dinner-13,F-35,26,3,s.ate?'#8d9396':'#fff');if(!s.ate)rr(d.dinner-7,F-39,14,5,RED);
+  rr(648,F-18,26,4,INK);rr(670,F-46,4,46,INK);rr(648,F-16,4,16,INK);x.save();x.translate(660,F);x.rotate(-(s.sleepy>.4?(s.sleepy-.4)*.35:0));woman(0,0,0);x.restore();if(!s.key)keyArt(664,F-26,RED);if(s.asleep){x.fillStyle=INK;x.font='20px Neucha,cursive';x.textAlign='left';x.fillText('z',676,F-58-(t*8%14))}}}
+function photoArt(){const{x:X,y:Y,w,h}=PH;rr(X,Y,w,h,'#fff');rr(X+6,Y+6,w-12,h-12,'#c3c8ca');rr(X+6,Y+96,w-12,30,'#eceeed');rr(X+118,Y+50,70,46,'#8d9396');x.fillStyle=INK;x.beginPath();x.moveTo(X+110,Y+50);x.lineTo(X+153,Y+28);x.lineTo(X+194,Y+50);x.fill();
+ x.fillStyle='#fff';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(X+100,Y+62,25,0,7);x.fill();x.stroke();for(const[a,l]of[[(6+40/60)/12,11],[40/60,18]]){const r=a*6.283-1.571;x.beginPath();x.moveTo(X+100,Y+62);x.lineTo(X+100+Math.cos(r)*l,Y+62+Math.sin(r)*l);x.stroke()}
+ x.save();x.translate(X+40,Y+116);x.scale(1.25,1.25);man(0,0,1,0,0,0);x.scale(.62,.62);x.translate(34,0);standing(0,0,-1,0,0);rr(-8,-37,16,5,RED);rr(2,-34,5,14,RED);x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();for(let i=0;i<9;i++)x.lineTo(i%2?8:-7,-48+i*2);x.stroke();x.restore()}
+function icon(i,X,Y){x.save();x.translate(X,Y);x.fillStyle=x.strokeStyle=INK;x.lineWidth=3;
+ if(i===0){x.fillStyle='#fff';x.fillRect(-20,-10,40,20);x.strokeStyle=RED;x.strokeRect(-17,-7,34,14)}else if(i===1){x.beginPath();x.moveTo(-20,10);x.lineTo(20,10);x.quadraticCurveTo(18,-6,-6,-6);x.lineTo(-20,10);x.fill();x.beginPath();x.arc(2,-9,9,3.14,0);x.stroke()}
+ else if(i===2){x.fillStyle=RED;x.beginPath();x.arc(-5,2,10,0,7);x.arc(5,2,10,0,7);x.fill();x.beginPath();x.moveTo(0,-6);x.lineTo(4,-15);x.stroke()}else if(i===3){x.fillRect(-15,-12,30,24);x.fillStyle='#fff';x.fillRect(-10,-6,20,3);x.fillRect(-15,8,30,2)}
+ else if(i===4){x.fillStyle=RED;for(const k of[-10,10]){x.beginPath();x.arc(k,-2,7,0,7);x.fill();x.fillRect(k-6,2,12,9);x.beginPath();x.arc(k+8,2,3,0,7);x.fill()}x.beginPath();x.moveTo(-10,-9);x.quadraticCurveTo(0,-18,10,-9);x.strokeStyle=RED;x.lineWidth=2;x.stroke()}
+ else{x.fillStyle='#fff';x.beginPath();x.arc(0,1,12,0,7);x.fill();x.stroke();x.beginPath();x.moveTo(0,1);x.lineTo(0,-7);x.moveTo(0,1);x.lineTo(6,3);x.moveTo(-9,-12);x.lineTo(-13,-8);x.moveTo(9,-12);x.lineTo(13,-8);x.stroke()}x.restore()}
+function back3(d){const s=s2;
+ if(d.photo){rr(PH.x-4,PH.y-4,PH.w+8,PH.h+8,'#11121422');for(let i=0;i<4;i++){const[a,b]=s.pc[i],[u,v]=home4(i);x.save();x.beginPath();x.rect(a,b,100,66);x.clip();x.translate(a-u,b-v);photoArt();x.restore();if(s.ok<4){x.strokeStyle='#11121488';x.lineWidth=1;x.strokeRect(a,b,100,66)}}
+  for(let i=0;i<4;i++){const[a,b,w,h]=CELL(i);rr(a,b,w,h,INK);x.fillStyle=open?RED:'#fff';x.font='500 30px Oswald,sans-serif';x.textAlign='center';x.fillText(s.code[i],a+w/2,b+34)}}
+ if(d.win||d.trap){const o=s.win*68;rr(565,83,82,74,'#6f7a84');x.fillStyle='#fff';for(let i=0;i<26;i++)x.fillRect(566+(i*37+t*30*s.win)%79,84+(i*i*13+t*(14+i%5*4))%70,2,2);if(s.win<.95)rr(565,157-(74-o),0,0);x.globalAlpha=.35;rr(565,83,82,74-o,'#dfe6ea');x.globalAlpha=1;rr(560,153-o,92,8,INK);rr(596,150-o,20,4,RED);rr(604,83,4,70-o,INK);
+  if(s.win>.5){x.fillStyle='#fff';x.strokeStyle='#8d9396';for(let i=0;i<34;i++){const k=(t*.55+i*.37)%1,X=600-k*(120+i%7*70),Y=130+k*170-Math.sin(k*3)*40+(i%5)*6;x.beginPath();x.arc(X,Y,2.4,0,7);x.fill();x.lineWidth=.7;x.stroke()}}}
+ if(d.pencil){const q=SHEET;rr(q.x,q.y,q.w,q.h,'#fff');x.strokeStyle='#11121466';x.lineWidth=1;x.strokeRect(q.x,q.y,q.w,q.h);x.save();x.beginPath();if(s.done)x.rect(q.x,q.y,q.w,q.h);else for(const[a,b]of s.ink){x.moveTo(a+12,b);x.arc(a,b,12,0,7)}x.clip();rr(q.x,q.y,q.w,q.h,'#c3c8ca');if(s.ink.length||s.done){x.fillStyle=RED;x.font='46px Neucha,cursive';x.textAlign='center';x.fillText('НЕ ВЕРЬ',q.x+110,q.y+58);x.fillText('ЕЙ',q.x+110,q.y+106)}x.restore();
+  x.save();x.translate(grab?.ink?s.ink[s.ink.length-1][0]:544,grab?.ink?s.ink[s.ink.length-1][1]:236);x.rotate(-.7);rr(0,-3,44,6,RED);x.fillStyle=INK;x.beginPath();x.moveTo(0,-3);x.lineTo(-9,0);x.lineTo(0,3);x.fill();x.restore();
+  if(s.done){x.globalAlpha=Math.min(1,(t-s.done)/2.5);const o=CHO.page15;CHO.page15='torn';[['Под ноги',110,120],['Не ешь',190,215],['Ловушка',600,215],['За дверь',95,230],['Он поможет',640,185],['ОНА ВРЁТ',170,165]].forEach(q=>scrawl(...q,false,25));CHO.page15=o;x.globalAlpha=1}}
+ if(d.bag){rr(214,224,360,6,INK);for(let i=0;i<6;i++){const[a,b]=IX(i);if(!s.inb.has(i))icon(i,a,b+12);else{x.strokeStyle='#8d9396';x.lineWidth=1;x.setLineDash([4,4]);x.strokeRect(a-22,b-6,44,32);x.setLineDash([])}}}
+ if(d.cal){const q=CAL;rr(q.x-3,q.y-10,q.w+6,16,RED);for(let i=3;i>0;i--)rr(q.x+i*2,q.y+i*2,q.w,q.h,i%2?'#c3c8ca':'#fff');rr(q.x,q.y,q.w,q.h,'#fff');x.strokeStyle=INK;x.lineWidth=2;x.strokeRect(q.x,q.y,q.w,q.h);x.fillStyle=s.date===30?RED:INK;x.font='500 62px Oswald,sans-serif';x.textAlign='center';x.fillText(s.date,q.x+q.w/2,q.y+82)}}
+function front3(d){const s=s2;if(d.win&&s.snow){x.fillStyle='#fff';x.strokeStyle='#8d9396';x.lineWidth=1.5;x.beginPath();x.moveTo(200,F);for(let X=200;X<=692;X+=12){const e=Math.min(1,(X-200)/40,(692-X)/40);x.lineTo(X,F-s.snow*e*(27+Math.sin(X*.05)*3))}x.lineTo(692,F);x.fill();x.stroke()}
+ if(d.bag&&!dead){const n=s.inb.size;x.save();x.translate(p.x+p.face*15,p.y-3+(extra()?2:0));rr(-11,-14-n,22,14+n,INK);rr(-8,-10-n,16,2,RED);x.strokeStyle=INK;x.lineWidth=2.5;x.strokeRect(-4,-18-n,8,5);x.restore()}
+ if(d.cal&&s.fl>0&&s.date<30){const a=Math.min(1,s.fl/.3,(1.7-s.fl)/.15);x.globalAlpha=Math.max(0,a);rr(30,40,740,F-40,s.date===28?'#a9adae':'#55585b');if(s.date===28){x.save();x.translate(330,F-8);x.rotate(1.5);x.translate(0,-F+15);drawChair(0);x.restore();standing(470,F,-1,0,0);x.save();x.translate(395,F-6);x.rotate(-1.5);man(0,0,1,0,0,0,INK,false);x.restore()}
+  else{rr(230,F-40,190,40,'#8d9396');x.save();x.translate(250,F-44);x.rotate(1.57);x.translate(0,0);man(0,-2,1,0,0,0,WALL,false);x.restore();x.save();x.translate(480,F);woman(0,0,0);x.restore();}x.globalAlpha=1}}
+function front2(d){const s=s2;if(!d.guest)return;if([3,4,5,6].includes(s.st))standing(s.gx,F,s.st===5||s.st===4&&s.gt>.9?1:-1,s.gx/8,s.st===3||s.st===5);
+ if(anim>.05){rr(746,F-74,24*anim,74,INK);rr(749,F-71,18*anim,68,'#3a3d40')}}
+function room(){const d=DAYS[day],z=s2.ate||0;x.save();if(d.more){x.beginPath();x.rect(30,0,740,H);x.clip();x.translate(-s2.cam,0)}else if(z){x.translate(400,200);x.rotate(Math.sin(t*1.3)*.035*z);x.scale(1+Math.sin(t*1.9)*.025*z,1+Math.cos(t*1.6)*.04*z);x.translate(-400,-200)}
+ roomIn();x.restore();if(d.more){rr(0,0,30,H,INK);rr(770,0,30,H,INK)}}
+function roomIn(){const d=DAYS[day],on=d.lamp?lit(cyc):d.dusk||d.sleep?lampOn:!d.dark,eve=d.dusk?(min-10)/30:1,c=d.lamp&&!on?'#a9adae':d.sleep&&!on?'#8b9194':d.dusk&&!on?['#eceeed','#cfd3d4','#b0b5b7','#8b9194'][Math.round(eve*3)]:WALL;
+ rr(0,0,W,H,INK);rr(30,40,740,F-40,c);
+ x.globalAlpha=.07;x.fillStyle=INK;for(let i=58;i<770;i+=38)x.fillRect(i,40,1.5,F-52);x.globalAlpha=1;rr(30,F-12,740,2,'#11121455');
+ if(d.mirror)mirror(d);else{rr(560,78,92,84,INK);rr(565,83,82,74,['#dfe6ea','#b4bfc7','#8f9ba5','#6f7a84'][Math.round(eve*3)]);x.fillStyle='#fff';for(let i=0;i<22;i++){const X=566+(i*37+Math.sin(t+i)*5+80)%79,Y=84+(i*i*13+t*(9+i%5*3))%70;x.fillRect(X,Y,2,2)}rr(604,80,4,80,INK);rr(562,118,88,4,INK)}
+ x.fillStyle='#fff';x.strokeStyle=INK;x.lineWidth=4;x.beginPath();x.arc(250,114,21,0,7);x.fill();x.stroke();x.lineWidth=3;for(const[a,l,c]of d.photo?[]:[[(6+min/60)/12,9,INK],[min/60,15,d.clock?RED:INK]]){const r=a*6.283-1.571;x.strokeStyle=c;x.beginPath();x.moveTo(250,114);x.lineTo(250+Math.cos(r)*l,114+Math.sin(r)*l);x.stroke()}
+ x.fillStyle=INK;x.font='500 25px Oswald,sans-serif';x.textAlign='left';if(d.rev){x.save();x.translate(140,78);x.scale(-1,1);x.fillText('День '+(day+1),0,0);x.restore()}else x.fillText('День '+(d.cal?s2.date:day+1),52,78);
+ lamp(on);
+ rr(696,F-74,54,74,INK);rr(701,F-69,44,69,'#ffffff');if(anim<.98){rr(701,F-69,44*(1-anim),69,'#3a3d40');if(anim<.4){x.fillStyle=RED;x.beginPath();x.arc(708,F-32,3,0,7);x.fill()}}
+ back2(d);back3(d);
+ if(d.tri){for(let i=0;i<game.bolts;i++)rr(694,F-64+i*15,58,6,RED);d.tri.forEach((X,i)=>{x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.moveTo(X,40);x.lineTo(X,152);x.stroke();rr(X-13,150,26,4,INK);rr(X-10,154,20,pressed===i+1?4:9,RED);x.fillStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(X,126,14,0,7);x.fill();x.stroke();x.fillStyle=INK;for(let k=0;k<=i;k++){x.beginPath();x.arc(X+(k-i/2)*8,126,2.8,0,7);x.fill()}})}
+ if(d.sleep){const q=(snd?.5:0)+(lampOn?.5:0);x.globalAlpha=q*(.8+Math.sin(t*5)*.2);rr(30,F-90,7,90,RED);x.globalAlpha=1;if(keyS()===1&&!keyDrop)keyArt(150,190,INK);if(keyDrop&&keyS()===1)keyArt(keyDrop-8,F-8,RED)}
+ if(d.lock){x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(664,192,5,0,3.2);x.stroke();keyArt(660,204,keyS()===2?RED:'#c3c8ca');if(!open){x.fillStyle=WALL;x.beginPath();x.arc(720,F-34,4,0,7);x.fill();x.fillRect(718.5,F-34,3,9)}}
+ if(d.final&&torn){x.save();x.translate(530,198);x.rotate(-.05);x.fillStyle=RED;x.font='34px Neucha,cursive';x.textAlign='center';x.fillText('ОНА ВРЁТ',0,0);x.restore()}
+ if(d.plat&&!d.mirror){rr(PLAT.x,PLAT.y,PLAT.w,7,INK);x.strokeStyle=INK;x.lineWidth=3;for(const X of[312,388]){x.beginPath();x.moveTo(X,PLAT.y+5);x.lineTo(X,PLAT.y+22);x.stroke()}}
+ if(d.btn&&!d.mirror){rr(d.btn[0]-15,d.btn[1]-3,30,3,INK);rr(d.btn[0]-11,d.btn[1]-(pressed?5:9),22,pressed?3:7,RED)}
+ if(d.bell){x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.moveTo(d.bell,40);x.lineTo(d.bell,132);x.stroke();rr(d.bell-13,130,26,4,INK);rr(d.bell-10,134,20,pressed?4:8,RED)}
+ if(d.hat&&!hat)hatAt(d.hat+Math.sin(t*50)*shake*5,F-75-shake*5);
+ if(d.bell&&rung&&!open){x.globalAlpha=Math.min(1,idle/4);rr(701,F-5,44,5,'#fff');x.globalAlpha=1}
+ if(chair)drawChair(chair);
+ if(!(d.seat&&loop)&&!d.mirror)for(const[a,w]of d.sp)spikes(a,w,on&&d.lamp?3:24);
+ if(d.dark){const s=flash>0?flash/.7:0;x.fillStyle=INK;x.globalAlpha=1-s*.45;x.fillRect(30,40,740,F-40);x.globalAlpha=1;rr(30,F,740,1.5,'#55585b');x.strokeStyle='#55585b';x.lineWidth=2;x.strokeRect(697,F-73,52,73);if(open){x.fillStyle='#fff';x.fillRect(701,F-69,44*anim,69)}}
+ if(d.seat&&loop>2&&!sit){x.globalAlpha=Math.min(.5,(loop-2)*.14);x.fillStyle=INK;x.beginPath();x.rect(30,40,740,F-40);x.moveTo(chair-16,40);x.lineTo(chair-50,F);x.lineTo(chair+50,F);x.lineTo(chair+16,40);x.fill('evenodd');x.globalAlpha=1}
+ if(dim){x.globalAlpha=dim*(d.seat?.85:.6);x.fillStyle=INK;x.fillRect(30,40,740,F-40);x.globalAlpha=1;if(open)rr(701,F-69,44*anim,69,'#ffffff')}
+ for(const n of notes){x.font='22px Neucha,cursive';const nw=n.w=x.measureText(n.txt).width+26;if(n.dy>=400)continue;x.save();x.translate(n.x+nw/2,n.y+n.dy);x.rotate(-.025+n.dy*.003+Math.sin(t*45)*n.shake*.08);rr(-nw/2,-20,nw,38,'#fff');x.strokeStyle='#11121466';x.lineWidth=1;x.strokeRect(-nw/2,-20,nw,38);x.fillStyle=INK;x.textAlign='center';x.fillText(n.txt,0,6);x.fillStyle=RED;x.beginPath();x.arc(0,-19,3.5,0,7);x.fill();x.restore()}
+ if(!dead){if(sit)man(p.x,F-15,1,0,0,2,dim>.4?WALL:INK);else man(p.x,p.y,p.face,p.step,Math.abs(p.vx)>20,0,d.dark?WALL:INK,hat)}
+ front2(d);front3(d);
+ for(const w of waves){x.strokeStyle=d.dark?WALL:INK;x.lineWidth=2;x.globalAlpha=(w.soft?.35:.8)*(1-w.t/.6);for(const k of[8,16]){x.beginPath();x.arc(30,w.y,k+w.t*26,-1,1);x.stroke()}x.globalAlpha=1}
+ for(const q of parts)rr(q.x,q.y,q.s,q.s,d.dark?WALL:INK)}
+function bench(){rr(0,0,W,H,INK);rr(30,40,740,F-40,'#c3c8ca');const g=x.createRadialGradient(400,110,10,400,200,330);g.addColorStop(0,'#fff');g.addColorStop(1,'#ffffff00');x.fillStyle=g;x.fillRect(30,40,740,F-40);
+ x.strokeStyle=INK;x.lineWidth=4;x.beginPath();x.moveTo(400,40);x.lineTo(400,88);x.stroke();x.fillStyle=INK;x.beginPath();x.moveTo(380,102);x.lineTo(420,102);x.lineTo(408,86);x.lineTo(392,86);x.fill();
+ x.save();x.translate(400,F);x.scale(1.9,1.9);rr(-62,-15,124,5,INK);rr(-62,-34,124,3,INK);rr(-54,-34,4,34,INK);rr(50,-34,4,34,INK);{const q=typed<typeN,B=h=>q&&cur[0]===h?-Math.abs(Math.sin(t*11))*1.2:0,L=cur[2]==='laugh'?-Math.abs(Math.sin(t*16))*1.8:0;if(DAYS[day].her)elder(-24,B('т'),1,0,0,cuts(DAYS[day].her),1);else man(-24,B('т'),1,0,0,1);if(cur[2]==='scarf'){rr(-29,-35,12,5,RED);rr(-28,-31,4,14,RED)}x.translate(sitX()-26,B('о')+L)}if(day===12){x.save();x.translate(26,0);x.rotate(-.13);woman(0,0,0);x.restore();x.strokeStyle=WALL;x.lineWidth=1}else if(day===14){x.fillStyle=WALL;x.strokeStyle=INK;x.lineWidth=1;x.fillRect(18,-20,16,5);x.strokeRect(18,-20,16,5)}else if(!DAYS[day].grief&&!alone())woman(26,0,1);x.restore();closeup();if(DAYS[day].grief)rr(30,40,740,F-40,'#11121480');
+ }
+function closeup(){const N=cur[2]==='note1'||cur[2]==='note2'||page&&day===14,T=cur[2]==='ticket';if(!N&&!T)return;rr(30,40,740,F-40,'#111214cc');x.textAlign='center';x.save();x.translate(400,170);x.rotate(-.03);
+ if(T){rr(-150,-60,300,120,'#fff');x.strokeStyle=RED;x.lineWidth=3;x.strokeRect(-140,-50,280,100);x.fillStyle=INK;x.font='500 24px Oswald,sans-serif';x.fillText('Билет  18:40',0,-14);x.fillStyle='#b9bec0';x.fillRect(-92,8,84,26);x.fillStyle=INK;x.font='500 30px Oswald,sans-serif';x.fillText('СКИЙ',34,32)}
+ else{rr(-170,-108,340,216,'#fff');rr(-170,-108,10,216,INK);x.strokeStyle='#c3c8ca';x.lineWidth=1;for(let y=-70;y<100;y+=28){x.beginPath();x.moveTo(-145,y);x.lineTo(155,y);x.stroke()}
+  if(page){x.fillStyle=INK;x.font='26px Neucha,cursive';x.fillText('Страница вырвана.',5,0)}else if(cur[2]==='note1'){x.fillStyle=INK;x.font='26px Neucha,cursive';['День 15.','Спокоен.','Вопросов не задаёт.','Дверь запирать.'].forEach((l,i)=>x.fillText(l,5,-48+i*36))}else{x.fillStyle=RED;x.font='52px Neucha,cursive';x.fillText('НЕ ВЕРЬ ЕЙ',5,-10);x.fillText('БЕГИ',5,56)}}x.restore()}
+let sc=1;
+function fit(){const w=innerWidth,h=innerHeight,s=Math.min(w/W,h/H),port=h>w,dpr=Math.min(3,devicePixelRatio||1);sc=s*dpr;cv.width=W*sc;cv.height=H*sc;cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.style.left=(w-W*s)/2+'px';const top=port?Math.max(60,(h-H*s)*.32):(h-H*s)/2;cv.style.top=top+'px';sayS=s;sayTop=top+(F+12)*s;$('say').style.top=sayTop+'px'}
+addEventListener('resize',fit);fit();
+function sndUI(){$('snd').textContent=snd?musicOn?'Звук':'Без музыки':'Тихо'}
+let last=0,acc=0;
+function frame(n){acc+=Math.min(.1,(n-last)/1000||0);last=n;while(acc>=1/120){step(1/120);if(flash>0)flash-=1/120;acc-=1/120}
+ x.setTransform(sc,0,0,sc,0,0);if(p){s2.h&&mode!=='bench'?herView():s2.w?street():mode==='bench'?bench():room()}requestAnimationFrame(frame)}
+function hold(id,k){const e=$(id),off=()=>{key[k]=0;e.classList.remove('on')};e.addEventListener('pointerdown',v=>{v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch{}key[k]=1;e.classList.add('on')});for(const n of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(n,off)}
+hold('l','l');hold('r','r');
+$('j').addEventListener('pointerdown',e=>{e.preventDefault();buf=.13;key.a=1;try{$('j').setPointerCapture(e.pointerId)}catch{}idle=0;$('j').classList.add('on')});for(const n of['pointerup','pointercancel','pointerleave'])$('j').addEventListener(n,()=>{key.a=0;$('j').classList.remove('on')});
+const L=['ArrowLeft','KeyA'],R=['ArrowRight','KeyD'],J=['ArrowUp','KeyW','Space'];
+addEventListener('keydown',e=>{if(mode==='bench'){if(askNow()&&/^Digit[12]$/.test(e.code))return answer(+e.code[5]-1);if(!e.repeat&&['Space','Enter','ArrowRight'].includes(e.code)){e.preventDefault();next()}return}if(mode!=='play')return;if(L.includes(e.code))key.l=1;else if(R.includes(e.code))key.r=1;else if(J.includes(e.code)||DAYS[day].her&&['Enter','KeyE'].includes(e.code)){key.a=1;if(!e.repeat)buf=.13}else if(e.code==='KeyE'){if(!e.repeat)wallKnock()}else return;e.preventDefault()});
+addEventListener('keyup',e=>{if(L.includes(e.code))key.l=0;if(R.includes(e.code))key.r=0;if(J.includes(e.code)||e.code==='Enter'||e.code==='KeyE')key.a=0});
+addEventListener('blur',()=>{key.l=key.r=key.a=0});addEventListener('contextmenu',e=>e.preventDefault());
+$('ask').onclick=e=>{const b=e.target.closest('button');if(b&&askNow())answer(+b.dataset.i)};
+let benchAt=0,down=null;const pt=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
+cv.addEventListener('pointerdown',e=>{const[X,Y]=pt(e);if(grabAt(X,Y)){try{cv.setPointerCapture(e.pointerId)}catch{}}else if(X<90)wallKnock()});
+cv.addEventListener('pointermove',e=>dragTo(...pt(e)));for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{endGrab();grab=null});
+$('app').addEventListener('pointerdown',e=>{down=mode==='bench'&&!e.target.closest('button')?[e.clientX,e.clientY]:null});
+$('app').addEventListener('pointerup',e=>{if(!down||mode!=='bench')return;const far=Math.hypot(e.clientX-down[0],e.clientY-down[1])>40;down=null;
+ if(far){if(cur[2]==='note2'&&!page){page=true;tone(900,.35,.08,'sawtooth',200);cur=['-','Ты вырвал страницу.','torn'];typed=typeN=19;paint()}return}
+ if(performance.now()-benchAt>250){benchAt=performance.now();next()}});
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();key.l=key.r=key.a=0;if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>2500&&mode==='play'&&!open&&(DAYS[day].wait||DAYS[day].final&&torn&&!pressed)){say('Дверь открыта. Кто-то пришёл.');openDoor()}});
+function begin(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}hintN=0;fresh();ui();document.activeElement?.blur()}
+const NAME=(()=>{try{const q=JSON.parse(localStorage.getItem('pts-name'));return q&&q.n?q:null}catch{return null}})();let nameRec=NAME;
+function saveName(){try{localStorage.setItem('pts-name',JSON.stringify(nameRec))}catch{}}
+function faded(){const c=[...nameRec.n],k=nameRec.from<26?Math.max(0,Math.min(1,(nameRec.max-nameRec.from)/(26-nameRec.from))):0,gone=Math.min(c.length-1,Math.floor(k*c.length));
+ const order=c.map((_,i)=>i).slice(1).filter(i=>c[i]!==' ').sort((a,b)=>(a*7+3)%11-(b*7+3)%11||a-b).slice(0,gone);return c.map((q,i)=>order.includes(i)?'·':q).join('')}
+function start(){if(nameRec){if(day>nameRec.max){nameRec.max=day;saveName()}return begin()}$('ask0').hidden=false;$('nmErr').textContent='';$('nm').focus()}
+$('ask0').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim().replace(/\s+/g,' ');if(!/^[\p{L}\p{M}][\p{L}\p{M}' ’ʻ-]*$/u.test(n)){$('nmErr').textContent=n?'Только буквы.':'Такое имя есть у каждого.';return}
+ nameRec={n,from:day,max:day};saveName();$('nm').blur();$('ask0').hidden=true;scrollTo(0,0);start();say(n+'. Не забудь.',5)};
+$('nm').oninput=()=>{$('nmErr').textContent=''};
+$('go').onclick=start;$('home').onclick=()=>{mode='menu';$('ask').hidden=true;say('');ui()};
+function menu(){calm();$('wipe').hidden=!nameRec;if(nameRec){if(day>nameRec.max){nameRec.max=day;saveName()}$('mem').textContent='Ты обещал помнить: '+faded()}$('mem').hidden=!nameRec||!nameRec.max;$('go').textContent=day||mode==='menu'&&p?(day>=H0?'Продолжить: её день ':'Продолжить: день ')+dn(day):'Начать';if(day>=H0&&mode!=='menu')side=true;$('side').hidden=!(nameRec&&nameRec.max>=27);$('side').textContent=side?'Его дни':'Её дни';for(const b of $('days').children){b.classList.toggle('cur',+b.dataset.d===day);b.hidden='her' in b.dataset?!side:side}}
+let wipeT=0;function calm(){clearTimeout(wipeT);$('wipe').className='';$('wipe').textContent='Сбросить прогресс'}
+$('wipe').onclick=()=>{if(!$('wipe').className){$('wipe').className='sure';$('wipe').textContent='Стереть всё? Нажми ещё раз';wipeT=setTimeout(calm,5000);return}
+ try{for(const k of Object.keys(localStorage))if(k.startsWith('pts-'))localStorage.removeItem(k)}catch{}
+ for(const k in CHO)delete CHO[k];CUTS={};nameRec=null;keyV=0;day=0;p=undefined;side=false;hushed=false;s2={};mode='menu';$('nm').value='';$('txt').textContent='Поезд в 18:40. Нужно только выйти из комнаты.';calm();menu()};
+const DAYB=DAYS.slice(0,H0).map((_,i)=>`<button data-d="${i}" aria-label="День ${dn(i)}">${dn(i)}</button>`);{const q=[28,29].map(i=>`<button disabled aria-label="День ${i} потерян">${i}</button>`);DAYB.splice(27,0,...q);$('days').innerHTML=DAYB.join('')+HD.map((n,i)=>`<button data-d="${H0+i}" data-her aria-label="Её день ${n}">${n}</button>`).join('')}
+let side=day>=H0;$('side').onclick=()=>{side=!side;menu()};
+$('days').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.d;store.set(day);start()}};
+$('again').onclick=()=>{fresh();$('again').blur()};$('hint').onclick=()=>{const i=idle;say((s2.w?HINTW[s2.w.ph]:DAYS[day].hint)[hintN],7);hintN=Math.min(2,hintN+1);idle=i;$('hint').blur()};
+$('snd').onclick=()=>{if(snd&&musicOn)musicOn=false;else if(snd)snd=false;else snd=musicOn=true;hushed=!snd&&mode==='play'&&!!DAYS[day].sleep;if(hushed)mark('hush');sndUI();music();$('snd').blur()};
+menu();
+window.mus={bar,bus,MOOD,now:()=>moodNow,state:()=>ac?.state};
+window.dbg=()=>({day:day+1,mode,x:p?.x,y:p?.y,g:p?.g,open,dead,cyc,lit:lit(cyc||0),chair,min,hat,loop,sit,rung,lampOn,n:SEQ[(game?.n||0)%8],bolts:game?.bolts,cloth,torn,key:keyV,snd,line,cho:CHO,s2,ask:!!askNow(),typed,typeN,conv});
+requestAnimationFrame(frame);
+if('serviceWorker' in navigator&&window.top===window&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script></body></html>
