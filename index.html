@@ -489,11 +489,14 @@ let conv=[],cur=['','',''],typed=0,typeN=0,pause=0,askT=0;
 const askNow=()=>conv[line]&&conv[line].q;
 function plain(txt){return txt.replace(/[\[\]]/g,'')}
 function paint(){const e=$('say'),q=cur[1].split(/[\[\]]/);let n=typed;e.replaceChildren(...q.map((w,i)=>{const v=w.slice(0,n);n=Math.max(0,n-w.length);if(i%2){const k=document.createElement('i');k.textContent=v;if(v.length===w.length)k.className='lost';return k}return document.createTextNode(v)}))}
-function speak(){const it=conv[line];lineT=t;$('ask').hidden=true;if(!it)return say('');if(it.act){s2.w.adult=t;tone(196,1.6,.09,'sine',147);conv.splice(line,1);return speak()}if(s2.w&&/bare$/.test(it))s2.w.bare=true;
- if(it.q){askT=t;$('ask').hidden=false;$('ask').innerHTML=it.a.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('')+'<span>или промолчи</span>';return}
- cur=it.split('|');typed=0;pause=0;typeN=plain(cur[1]).length;const e=$('say'),him=cur[0]==='т',her=cur[0]==='о'||cur[0]==='д',wk=s2.w;say(plain(cur[1])+(day===0&&line===0?'':''),1e9);
+function place(){const e=$('say'),him=cur[0]==='т',her=cur[0]==='о'||cur[0]==='д',wk=s2.w;e.className='';e.style.cssText='top:'+sayTop+'px';e.textContent=plain(cur[1]);
  if(him||her){e.className=him?'him':'her';const b=cv.getBoundingClientRect(),k=b.width/W,w=Math.ceil(e.getBoundingClientRect().width)+1,h=e.offsetHeight,hx=b.left+(wk?wk.ph===4?him?325:485:(him?p.x:wk.gx)-wk.cam:him?354:400+sitX()*1.9)*k,lx=Math.max(8,Math.min(innerWidth-w-8,hx-w*(him?.8:.2)));
   e.style.cssText=`left:${lx}px;top:${Math.max(56,b.top+(wk?wk.ph===4?136:236:196)*k-h)}px;width:${w}px;height:${h}px;--tail:${Math.max(16,Math.min(w-26,hx-lx))}px`}
+ if(!$('ask').hidden&&!e.hidden){const a=$('ask').getBoundingClientRect(),q=e.getBoundingClientRect();if(q.bottom>a.top-6){const b=cv.getBoundingClientRect();e.style.top=Math.max(8,Math.min(a.top-q.height-10,b.top+112*b.height/H))+'px'}}paint()}
+function speak(){const it=conv[line];lineT=t;$('ask').hidden=true;if(!it)return say('');if(it.act){s2.w.adult=t;tone(196,1.6,.09,'sine',147);conv.splice(line,1);return speak()}if(s2.w&&/bare$/.test(it))s2.w.bare=true;
+ if(it.q){askT=t;$('ask').hidden=false;$('ask').innerHTML=it.a.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('')+'<span>или промолчи</span>';if(typed<typeN){typed=typeN;paint()}place();return}
+ cur=it.split('|');typed=0;pause=0;typeN=plain(cur[1]).length;const e=$('say'),him=cur[0]==='т',her=cur[0]==='о'||cur[0]==='д',wk=s2.w;say(plain(cur[1])+(day===0&&line===0?'':''),1e9);
+ place();
  paint();if(cur[2]==='knock'){knock();setTimeout(knock,350);setTimeout(knock,1100)}}
 function typeTick(dt){if(askNow()){if(t-askT>9)answer(-1);return}if(typed>=typeN)return;if((pause-=dt)>0)return;typed++;const c=plain(cur[1])[typed-1];pause=c==='…'?.45:/[.?!]/.test(c)?.22:c===','?.12:.03;
  if(/[а-яё]/i.test(c)&&typed%3===1&&cur[0]!=='-')tone(cur[0]==='т'?125+typed*7%30:cur[0]==='д'?340+typed*13%60:235+typed*11%50,.06,.05,'triangle');paint()}
@@ -606,7 +609,7 @@ function closeup(){const N=cur[2]==='note1'||cur[2]==='note2'||page&&day===14,T=
  else{rr(-170,-108,340,216,'#fff');rr(-170,-108,10,216,INK);x.strokeStyle='#c3c8ca';x.lineWidth=1;for(let y=-70;y<100;y+=28){x.beginPath();x.moveTo(-145,y);x.lineTo(155,y);x.stroke()}
   if(page){x.fillStyle=INK;x.font='26px Neucha,cursive';x.fillText('Страница вырвана.',5,0)}else if(cur[2]==='note1'){x.fillStyle=INK;x.font='26px Neucha,cursive';['День 15.','Спокоен.','Вопросов не задаёт.','Дверь запирать.'].forEach((l,i)=>x.fillText(l,5,-48+i*36))}else{x.fillStyle=RED;x.font='52px Neucha,cursive';x.fillText('НЕ ВЕРЬ ЕЙ',5,-10);x.fillText('БЕГИ',5,56)}}x.restore()}
 let sc=1;
-function fit(){const w=innerWidth,h=innerHeight,s=Math.min(w/W,h/H),port=h>w,dpr=Math.min(3,devicePixelRatio||1);sc=s*dpr;cv.width=W*sc;cv.height=H*sc;cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.style.left=(w-W*s)/2+'px';const top=port?Math.max(60,(h-H*s)*.32):(h-H*s)/2;cv.style.top=top+'px';sayS=s;sayTop=top+(F+12)*s;$('say').style.top=sayTop+'px'}
+function fit(){const w=innerWidth,h=innerHeight,s=Math.min(w/W,h/H),port=h>w,dpr=Math.min(3,devicePixelRatio||1);sc=s*dpr;cv.width=W*sc;cv.height=H*sc;cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.style.left=(w-W*s)/2+'px';const top=port?Math.max(60,(h-H*s)*.32):(h-H*s)/2;cv.style.top=top+'px';sayS=s;sayTop=top+(F+12)*s;$('say').style.top=sayTop+'px';if(mode==='bench'&&cur[1])place()}
 addEventListener('resize',fit);fit();
 function sndUI(){$('snd').textContent=snd?musicOn?'Звук':'Без музыки':'Тихо'}
 let last=0,acc=0;
@@ -650,6 +653,7 @@ $('again').onclick=()=>{fresh();$('again').blur()};$('hint').onclick=()=>{const 
 $('snd').onclick=()=>{if(snd&&musicOn)musicOn=false;else if(snd)snd=false;else snd=musicOn=true;hushed=!snd&&mode==='play'&&!!DAYS[day].sleep;if(hushed)mark('hush');sndUI();music();$('snd').blur()};
 menu();
 window.mus={bar,bus,MOOD,now:()=>moodNow,state:()=>ac?.state};
+window.toBench=toBench;
 window.dbg=()=>({day:day+1,mode,x:p?.x,y:p?.y,g:p?.g,open,dead,cyc,lit:lit(cyc||0),chair,min,hat,loop,sit,rung,lampOn,n:SEQ[(game?.n||0)%8],bolts:game?.bolts,cloth,torn,key:keyV,snd,line,cho:CHO,s2,ask:!!askNow(),typed,typeN,conv});
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&window.top===window&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
